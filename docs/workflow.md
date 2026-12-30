@@ -30,21 +30,16 @@ stateDiagram-v2
   Done --> [*]
 ```
 
-An issue is written like this. The board reads the marked parts:
+[Issues are in Indonesian](decisions/2026-12-30-issues-are-in-indonesian.md), title included. Pick the [form](../.github/ISSUE_TEMPLATE/) that fits: a fault, an idea or a task. GitHub shows forms only on its website, so an issue made through the API needs the same sections by hand: each `label` of the form as a `###` heading, in the same order, without the empty ones, and the label of the form.
 
-```markdown
-Why: <who at home needs this, and when>
-
-- [ ] <a check that someone else can run>
-- [ ] <one case that must be refused>
-
-Not included: <what someone could expect here>
-Blocked by #12
-```
+- **The title** says what is wrong or what will be true, such as "Kendaraan yang sudah dijual bisa diarsipkan dari halaman". No prefix and no stage number alone.
+- **A fault or an idea of the crew that is ready to be built** also gets the sections "Selesai kalau" and, where they help, "Tidak termasuk" and "Kaitan" from the form for a task. One from outside gets a new issue in our own words, because its writer can change the old one at any time.
+- **From the text, the board reads** a checklist, which belongs under "Selesai kalau", and a line that starts with "Menunggu #12", or "Blocked by #12" in older issues.
+- **Our comments on an issue** are in Indonesian too. Names from the code, and words such as pull request, commit and branch, stay as they are.
 
 The board gives a state only to issues and pull requests of the crew. Text by strangers, comments included, is an idea at most and never a task note.
 
-The only label set by hand is `needs-owner`, when only the owner can answer. Everything else follows from checklists, links and pull requests. Which thread builds what stands in the captain's list of threads. An issue that will not be done is closed as not planned, with a reason.
+A form brings its own label, `bug` or `enhancement`. The only other one is `needs-owner`, when only the owner can answer. Everything else follows from checklists, links and pull requests. Which thread builds what stands in the captain's list of threads. An issue that will not be done is closed as not planned, with a reason.
 
 **Ready** means that someone can say what is true afterwards, how to check it and what is left out. **Done** means that the checks pass, a fresh reviewer has read the final commit, `ci` is green, nothing else still says the old thing, and the report says what was not checked. A stage is finished only after Nilam, the tester, has used the result.
 

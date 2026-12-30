@@ -8,6 +8,7 @@ Translated Indonesian is easy to spot: the grammar is right, but nobody talks li
 | --- | --- | --- | --- |
 | App, email and website | kamu | kami, or nobody | Neutral and warm: sudah, tidak, ya. No slang |
 | Telegram and browser reminders | kamu | nobody | Short, like a note on the fridge |
+| Issues on GitHub | the crew, or anybody | nobody | Neutral and exact. Technical words stay: pull request, commit, branch, error |
 | Social posts | kamu, kalian | kami | Casual: udah, nggak, banget, sih |
 | Legal pages | Anda | kami | Formal |
 

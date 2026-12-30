@@ -59,7 +59,6 @@ type Place = "history" | "download" | "erased";
 /** Every table without one of the three, and why. A new table has to have all of them or stand here. */
 const without: Record<string, Partial<Record<Place, string>>> = {
   household: { erased: "it is the home itself, and all others go with it" },
-  occurrence: { history: "has it, except for a new guess of the day, which the app works out by itself" },
   file: { erased: "eraseFiles goes first, because the stored file has to go before its row" },
   person: {
     history: "a name belongs to a person and not to a home",
@@ -134,11 +133,11 @@ test("every table has a history, a place in the download and an end, or a reason
   const { adminUrl } = await newDatabase();
   const ask = async (text: string) => (await query(adminUrl, text)).map((row) => String(row["name"]));
   const all = await ask("select tablename as name from pg_tables where schemaname = 'app'");
-  // A new row and a changed one can have a trigger each.
+  // A new row and a changed one can have a trigger each. Only that of the dates has a condition, for guesses.
   const history = await ask(`
     select c.relname as name from pg_trigger t join pg_class c on c.oid = t.tgrelid
     where t.tgfoid = 'app.record_event()'::regprocedure and t.tgenabled <> 'D'
-      and t.tgattr = '' and t.tgqual is null
+      and t.tgattr = '' and (t.tgqual is null or t.tgname = 'history_of_change')
     group by c.relname having bit_or(t.tgtype::int) & 20 = 20`);
   // What goes when its home goes.
   const erased = await ask(`

@@ -344,6 +344,11 @@ test("no command writes what people typed into a log, also when the database rep
   const broken = openDownloads(worker, { ...files, putStream: () => Promise.reject(new Error(word)) });
   await broken.make();
   await sql("update app.export set try_at = now()");
+  await whileBroken(() =>
+    openDownloads(worker, files)
+      .make()
+      .catch(() => undefined),
+  );
   await openDownloads(worker, files).make();
   const [copy] = (await ask("GET", "/downloads")).items;
   await ask("GET", `/downloads/${copy.id}/link`);
@@ -359,6 +364,7 @@ test("no command writes what people typed into a log, also when the database rep
     insert into app.ownership_claim (household_id, claimant_id, ready_at) values ('${home.id}', '${bagas.id}', now())`);
   await whileBroken(() => worker.query("select app.finish_claims()").catch(() => undefined));
   await worker.query("select app.finish_claims()");
+  await whileBroken(() => worker.query("select app.remind_of_claims()").catch(() => undefined));
   await worker.query("select app.remind_of_claims()");
   await ask("POST", `${at}/claim/take-back`);
 

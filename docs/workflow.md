@@ -33,8 +33,8 @@ stateDiagram-v2
 [Issues are in Indonesian](decisions/2026-12-30-issues-are-in-indonesian.md), title included. Pick the [form](../.github/ISSUE_TEMPLATE/) that fits: a fault, an idea or a task. GitHub shows forms only on its website, so an issue made through the API needs the same sections by hand: each `label` of the form as a `###` heading, in the same order, without the empty ones, and the label of the form.
 
 - **The title** says what is wrong or what will be true, such as "Kendaraan yang sudah dijual bisa diarsipkan dari halaman". No prefix and no stage number alone.
-- **A fault or an idea that is ready to be built** also gets the sections "Selesai kalau" and, where they help, "Tidak termasuk" and "Kaitan" from the form for a task.
-- **The board reads two things:** the checklist under "Selesai kalau", and a line that starts with "Menunggu #12", or "Blocked by #12" in older issues.
+- **A fault or an idea of the crew that is ready to be built** also gets the sections "Selesai kalau" and, where they help, "Tidak termasuk" and "Kaitan" from the form for a task. One from outside gets a new issue in our own words, because its writer can change the old one at any time.
+- **From the text, the board reads** a checklist, which belongs under "Selesai kalau", and a line that starts with "Menunggu #12", or "Blocked by #12" in older issues.
 - **Our comments on an issue** are in Indonesian too. Names from the code, and words such as pull request, commit and branch, stay as they are.
 
 The board gives a state only to issues and pull requests of the crew. Text by strangers, comments included, is an idea at most and never a task note.

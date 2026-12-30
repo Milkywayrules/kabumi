@@ -1,6 +1,10 @@
 name: Tugas untuk kru
 description: Pekerjaan yang sudah jelas dan muat dalam satu pull request
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Issue ini bisa dibaca siapa saja, jadi jangan sertakan data pribadi, kunci akses, link pribadi, atau isi obrolan.
   - type: textarea
     id: why
     attributes:
@@ -19,9 +23,9 @@ body:
     attributes:
       label: Selesai kalau
       description: Hal yang bisa dicoba orang lain, termasuk satu hal yang harus ditolak.
-      value: |
-        - [ ] 
-        - [ ] 
+      placeholder: |
+        - [ ] Motor yang sudah dijual hilang dari daftar dan muncul di Arsip
+        - [ ] Orang dari rumah lain tidak bisa mengarsipkannya
     validations:
       required: true
   - type: textarea
@@ -33,4 +37,4 @@ body:
     id: related
     attributes:
       label: Kaitan
-      description: Tulis "Menunggu #12" kalau issue itu harus selesai dulu.
+      description: 'Tulis "Menunggu #12" kalau issue itu harus selesai dulu.'

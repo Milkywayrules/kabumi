@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Terima kasih sudah melapor. Issue ini bisa dibaca siapa saja, jadi jangan sertakan nama, alamat, pelat nomor, nominal, atau foto tagihan asli. You can also write in English.
+        Terima kasih sudah melapor. Issue ini bisa dibaca siapa saja, jadi jangan sertakan nama, alamat, email, pelat nomor, nominal, foto tagihan asli, kode masuk, kunci akses, atau link undangan. You can also write in English.
   - type: textarea
     id: what
     attributes:
@@ -40,4 +40,4 @@ body:
     id: more
     attributes:
       label: Catatan lain
-      description: Seberapa sering terjadi, sejak kapan, pesan error, dan issue lain yang terkait.
+      description: Seberapa sering terjadi, sejak kapan, pesan error, dan issue lain yang terkait. Sebelum menempel teks dari terminal, hapus dulu kunci, email, dan link di dalamnya.

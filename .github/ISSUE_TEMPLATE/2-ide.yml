@@ -5,12 +5,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ceritakan dulu masalahnya di rumah, baru idenya. Issue ini bisa dibaca siapa saja, jadi jangan sertakan data pribadi. You can also write in English.
+        Ceritakan dulu masalahnya di rumah, baru idenya. Issue ini bisa dibaca siapa saja, jadi jangan sertakan nama, alamat, email, pelat nomor, nominal, foto tagihan asli, kode masuk, kunci akses, atau link undangan. You can also write in English.
   - type: textarea
     id: problem
     attributes:
       label: Masalahnya
-      description: Siapa di rumah yang mengalaminya, dan kapan?
+      description: Siapa di rumah yang mengalaminya, dan kapan? Cukup perannya, misalnya pemilik rumah atau penyewa kamar, tanpa nama dan umur.
     validations:
       required: true
   - type: textarea

@@ -178,6 +178,8 @@ fi
 
 check_shell
 check_files
+# In YAML, a # after a space starts a comment and cuts the text off, unless the text is in quotes.
+if grep -nE "^ *(- )?[a-z]+: [^'\"|>#].* #" .github/ISSUE_TEMPLATE/*.yml; then fail "an issue form has a # in a text without quotes"; fi
 python3 scripts/check_private.py --self-test || failed=1
 python3 scripts/check_private.py "$base" || failed=1
 python3 .claude/skills/kabumi-write-like-a-human/scripts/check_text.py --self-test >/dev/null || fail "the self-test of check_text.py fails"

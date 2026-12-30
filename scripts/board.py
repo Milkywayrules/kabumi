@@ -8,7 +8,7 @@ Nearly every state is worked out instead of set by hand, so it cannot go stale:
   waits for the owner   label needs-owner
   in review             an open pull request says "Closes #N" or "Part of #N"
   blocked               a line "Menunggu #N" or "Blocked by #N" names something that is still open
-  not shaped            the text has no checklist
+  not shaped            the text has no checklist, or an empty one
   ready                 everything else
 Issues and pull requests by strangers get no state and only show their number, because
 their text is untrusted. The captain writes a new issue when one is worth doing.
@@ -48,7 +48,7 @@ def sort(items):
     for number, issue in sorted(issues.items()):
         body = text_of(issue)
         labels = {label["name"] for label in issue["labels"]}
-        blockers = [n for line in re.findall(r"^\W*(?:menunggu|blocked by)\b(.+)$", body, re.I | re.M) for n in numbers(line) if n in still_open]
+        blockers = [n for line in re.findall(r"^[^\w\n]*(?:menunggu(?:[^\w\n]+issue)?[^\w\n]*(?=#)|blocked by\b)(.+)$", body, re.I | re.M) for n in numbers(line) if n in still_open]
         note = ""
         if "needs-owner" in labels:
             state = "waits for the owner"
@@ -57,7 +57,7 @@ def sort(items):
             note = f"pull request #{closing[number]['number']}"
         elif blockers:
             state, note = "blocked", "by " + ", ".join(f"#{n}" for n in blockers)
-        elif not re.search(r"^\s*[-*] \[[ x]\]", body, re.M | re.I):
+        elif not re.search(r"^\s*[-*] \[[ x]\][ \t]+\S", body, re.M | re.I):
             state = "not shaped"
         else:
             state = "ready"
@@ -109,12 +109,13 @@ def self_test():
     items = [
         issue(1), issue(2, "- [X] works\n\nBlocked by: #1, #99"), issue(3, "Blocked by #99\n- [ ] works"), issue(4, "Blocked by: -\n\n#1 is related"),
         issue(5, "**Blocked by:** issue #30\n- [ ] works"), issue(6, labels=["needs-owner"]), issue(7), issue(8), issue(9, "### Kaitan\n\nMenunggu #1\n\n### Selesai kalau\n\n- [ ] works"),
+        issue(10, "Menunggu balasan sebelum #1 ditutup\n- [ ] works"), issue(11, "- [ ] \n- [ ] "),
         issue(20, "Closes #7", pull_request={}, draft=False), issue(21, "part of #8", pull_request={}, draft=True),
         issue(22, None, pull_request={}), issue(23, "<!-- Closes #1 -->", pull_request={}),
         issue(30, author_association="NONE"), issue(31, "Closes #3", pull_request={}, author_association="CONTRIBUTOR"),
     ]
     got = {state: [row[0] for row in rows] for state, rows in sort(items).items()}
-    want = {"waits for the owner": [6], "in review": [7, 8], "ready": [1, 3], "blocked": [2, 5, 9], "not shaped": [4]}
+    want = {"waits for the owner": [6], "in review": [7, 8], "ready": [1, 3, 10], "blocked": [2, 5, 9], "not shaped": [4, 11]}
     if got != want:
         print(f"FAIL: board.py: expected {want}, got {got}", file=sys.stderr)
     return int(got != want)

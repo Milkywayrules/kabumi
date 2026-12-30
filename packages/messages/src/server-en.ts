@@ -22,6 +22,7 @@ export const serverEn = {
     room: "In: {room}",
     boughtOn: "Bought on {day}",
     archived: "Archived, no more reminders.",
+    photo: "Photo",
     missing: "{name} (this file is gone)",
   },
   mail: {

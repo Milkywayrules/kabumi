@@ -36,7 +36,7 @@ async function unpack(bytes: Uint8Array) {
     execFileSync("python3", ["-I", "-c", code, file], { encoding: "utf8", maxBuffer: 1e8 });
   return JSON.parse(
     run(
-      "import sys, json, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(json.dumps({i.filename: z.read(i).decode('utf-8', 'replace') for i in z.infolist()}))",
+      "import sys, json, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; assert all(i.date_time[3:] == (0, 0, 0) for i in z.infolist()); print(json.dumps({i.filename: z.read(i).decode('utf-8', 'replace') for i in z.infolist()}))",
     ),
   ) as Record<string, string>;
 }
@@ -44,6 +44,12 @@ async function fetchFile(who: Browser, id: string) {
   const cookie = [...who.cookies].map(([name, value]) => `${name}=${value}`).join("; ");
   const answer = await app.request(`/api/v1/downloads/${id}/file`, { headers: { Cookie: cookie } });
   return { answer, bytes: new Uint8Array(await answer.arrayBuffer()) };
+}
+
+/** Nothing says at what time somebody used the app, also not an id of ours, which starts with that moment. */
+function holdsNoMoment(data: string) {
+  expect(data).not.toMatch(/\d{4}-\d\d-\d\d[T ]\d\d:/);
+  expect(data).not.toMatch(/_at"|[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-/);
 }
 
 async function start() {
@@ -73,24 +79,26 @@ async function start() {
     settledOn: "2027-01-09",
     payment: { amountIdr: 481_500, paidBy: bagasId },
   });
-  const proof = async (name: string, text: string) => {
+  const proof = async (name: string, text: string, type = "application/pdf") => {
     const { rows } = await admin.query<{ key: string }>(
       `insert into app.file (household_id, entry_id, name, media_type, bytes, status, uploaded_by)
-       values ($1, $2, $3, 'application/pdf', $4, 'ready', $5) returning storage_key as key`,
-      [home.id, entry.id, name, text.length, sariId],
+       values ($1, $2, $3, $6, $4, 'ready', $5) returning storage_key as key`,
+      [home.id, entry.id, name, text.length, sariId, type],
     );
-    await files.put(rows[0]!.key, [Buffer.from(text)], "application/pdf");
+    await files.put(rows[0]!.key, [Buffer.from(text)], type);
     return rows[0]!.key;
   };
   return { sari, bagas, bagasId, home, path, thing, entry, proof };
 }
 
 test("a copy holds everything of the home, and a page that anybody can read", async () => {
-  const { sari, bagas, path, home, thing, proof } = await start();
+  const { sari, bagas, bagasId, path, home, thing, proof } = await start();
   await proof("../nota.pdf", "%PDF-satu");
   const lost = await proof("hilang.pdf", "%PDF-dua");
   await proof("struk.pdf", "%PDF-tiga");
   await files.remove(lost);
+  await proof("IMG_20270109_231455.jpg", "foto-satu", "image/jpeg");
+  await files.remove(await proof("IMG_20270109_231502.jpg", "foto-dua", "image/jpeg"));
   const once = { mode: "once", anchorDate: "2027-01-15" };
   await ok(sari, "POST", `${path}/things/${thing.id}/schedules`, {
     clientId: uuid(),
@@ -108,6 +116,11 @@ test("a copy holds everything of the home, and a page that anybody can read", as
       await ok(sari, "POST", `${of}/done`, { clientId: uuid(), version: 1, settledOn: "2027-01-10" });
     else await ok(sari, "PATCH", of, { version: date.version, billedIdr: 777_000 });
   }
+  // At home it is the next day already, but not where Sari is now.
+  await admin.query("update app.person_setting set time_zone = 'Europe/London' where person_id <> $1", [
+    bagasId,
+  ]);
+  await admin.query("update app.thing set archived_at = '2027-01-08T20:00:00Z' where id = $1", [thing.id]);
   await ok(sari, "POST", "/private-space", { timeZone: "Asia/Jakarta" });
   const asked = await ok(sari, "POST", `${path}/downloads`);
   expect(asked).toMatchObject({ home: "Rumah <Sari>", status: "waiting", bytes: null });
@@ -130,6 +143,7 @@ test("a copy holds everything of the home, and a page that anybody can read", as
     "data.json",
     "bukti/2027-01-09 Listrik.pdf",
     "bukti/2027-01-09 Listrik 2.pdf",
+    "bukti/2027-01-09 Listrik.jpg",
   ]);
   expect(all["bukti/2027-01-09 Listrik 2.pdf"]).toBe("%PDF-tiga");
   const page = all["index.html"]!;
@@ -145,7 +159,39 @@ test("a copy holds everything of the home, and a page that anybody can read", as
   expect(page).toContain("Belum selesai: 20 Februari 2027 (Rp&nbsp;777.000)".replace("&nbsp;", "\u00A0"));
   expect(page).toMatch(/10 Januari 2027<\/td><td>Selesai<\/td><td class="money"><\/td><td>Ambil struk/);
   const data = JSON.parse(all["data.json"]!);
-  expect(data).toMatchObject({ household: { id: home.id }, things: [{ name: "Listrik" }] });
+  expect(data).toMatchObject({
+    household: { name: "Rumah <Sari>" },
+    things: [{ name: "Listrik", archived_on: "2027-01-09" }],
+    entries: [{ happened_on: "2027-01-09", amount_idr: 481_500 }],
+  });
+  // Every row still finds the others, and who paid.
+  const [paid] = data.entries;
+  const named = (name: string) => data.people.find((one: { name: string }) => one.name === name).id;
+  expect(paid).toMatchObject({
+    thing_id: data.things[0].id,
+    paid_by: named("Bagas"),
+    created_by: named("Sari"),
+  });
+  expect(data.dates.find(({ id }: { id: string }) => id === paid.occurrence_id)).toMatchObject({
+    settled_on: "2027-01-09",
+    settled_by: named("Sari"),
+  });
+  expect(data.files.map((one: { entry_id: string }) => one.entry_id)).toEqual(Array(5).fill(paid.id));
+  const nameAndPath = data.files.map(({ name, path: at }: { name: string; path: string }) => [name, at]);
+  expect(new Set(nameAndPath)).toEqual(
+    new Set([
+      ["../nota.pdf", "bukti/2027-01-09 Listrik.pdf"],
+      ["hilang.pdf", null],
+      ["struk.pdf", "bukti/2027-01-09 Listrik 2.pdf"],
+      [null, "bukti/2027-01-09 Listrik.jpg"],
+      [null, null],
+    ]),
+  );
+  // A phone names a photo after the moment at which it was taken.
+  expect(page).toContain(">2027-01-09 Listrik.jpg</a>");
+  expect(page).toContain("Foto (berkas");
+  expect(JSON.stringify(all)).not.toContain("IMG_");
+  holdsNoMoment(all["data.json"]!);
   // Where a proof is stored is nobody's business.
   expect(all["data.json"]).not.toContain("storage_key");
 
@@ -175,6 +221,7 @@ test("whoever leaves finds the copy of that moment, and nobody else opens it", a
   const all = await unpack(bytes);
   expect(all["index.html"]).toContain("Listrik");
   expect(JSON.stringify(all)).not.toContain("Listrik baru");
+  holdsNoMoment(all["data.json"]!);
   expect(await codeOf(sari, "GET", `/downloads/${items[0].id}/link`)).toBe("not_found");
   expect((await fetchFile(sari, items[0].id)).answer.status).toBe(404);
   expect(await codeOf(bagas, "POST", `${path}/downloads`)).toBe("not_found");
@@ -242,7 +289,7 @@ test("a large file goes to the storage while it is made, with its size said firs
     bytes: content.length,
     open: () => Promise.resolve(content),
   }));
-  const { bytes, stream } = zip(parts, new Date("2027-01-10T03:00:00Z"));
+  const { bytes, stream } = zip(parts, new Date("2027-01-10T00:00:00Z"));
   await storage.putStream("x", stream, bytes, "application/zip");
   expect(seen).toHaveLength(1);
   expect(seen[0]!.length).toBe(String(bytes));

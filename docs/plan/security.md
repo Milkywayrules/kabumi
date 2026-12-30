@@ -122,7 +122,7 @@ A push address comes from the browser, so it could point at our own network. We 
 
 ## Logs
 
-One JSON line for each request: route, result, time, request id. No addresses, names, amounts, titles, tokens or full IP numbers. The logs of the proxy are off or shortened in the same way. Tests check that an unknown address and an error leave nothing typed in the logs, and `deploy/test.sh` searches the logs of all parts for passwords. No test yet sends a marked household through all commands.
+One JSON line for each request: route, result, time, request id. No addresses, names, amounts, titles, tokens or full IP numbers. The logs of the proxy are off or shortened in the same way. Tests check that an unknown address and an error leave nothing typed in the logs, and `deploy/test.sh` searches the logs of all parts for passwords. `apps/server/test/marked.test.ts` sends a home with marked words through every command, tool and message, also while the database fails and repeats the words in its error, and finds none of them in the logs. A new command fails that test until it is in there.
 
 ## Privacy
 

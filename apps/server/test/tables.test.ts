@@ -4,6 +4,7 @@ import { Client } from "pg";
 import { expect, test } from "vitest";
 import * as tables from "../src/db/tables.ts";
 import { newDatabase } from "./database.ts";
+import { query } from "./postgres.ts";
 
 type Column = {
   type: string;
@@ -52,4 +53,127 @@ test("Drizzle knows every table and column as the migrations made them", async (
   }
   expect(Object.keys(real).length).toBeGreaterThan(200);
   expect(known).toEqual(real);
+});
+
+type Place = "history" | "download" | "erased";
+/** Every table without one of the three, and why. A new table fails until it has all of them or stands here. */
+const without: Record<string, Partial<Record<Place, string>>> = {
+  household: { erased: "it is the home itself, and all others go with it" },
+  membership: {},
+  thing: {},
+  schedule: {},
+  occurrence: {},
+  entry: {},
+  file: { erased: "eraseFiles goes first, because the stored file has to go before its row" },
+  person: {
+    history: "a name belongs to a person and not to a home",
+    download: "only the name is there, under the people of the home",
+    erased: "eraseAccount empties the name, because old payments of others point to it",
+  },
+  person_setting: {
+    history: "how somebody uses the app is not the business of the others at home",
+    download: "the same",
+    erased: "eraseAccount",
+  },
+  consent: {
+    history: "between one person and us, with its own dates",
+    download: "the same",
+    erased: "eraseAccount",
+  },
+  channel: {
+    history: "how we reach one person",
+    download: "the same, and it holds addresses",
+    erased: "eraseAccount",
+  },
+  delivery: {
+    history: "written by the app and not by people",
+    download: "what we sent to one person",
+    erased: "eraseAccount",
+  },
+  delivery_item: {
+    history: "written by the app and not by people",
+    download: "what we sent to one person",
+  },
+  invitation: {
+    history: "who came in stands in the history through membership",
+    download: "a way in, and over within 7 days",
+  },
+  ownership_claim: {
+    history: "a new owner stands in the history through membership",
+    download: "a request, and what came of it is the role of a person",
+  },
+  ai_connection: {
+    history: "its page lists it, and each of its changes names it",
+    download: "a way in for a program, and nothing about the home",
+  },
+  deletion_request: {
+    history: "what was deleted stands there",
+    download: "a question from a program, which goes after 7 days",
+  },
+  event: {
+    history: "it is the history",
+    download: "it still holds what was replaced or thrown away, and a copy holds only what is there now",
+  },
+  export: {
+    history: "nobody else at home learns who took a copy",
+    download: "it is the download",
+    erased: "openDownloads clears it after 30 days, because whoever left still gets the copy",
+  },
+  telegram_link: { history: "a code for some minutes", download: "the same", erased: "eraseAccount" },
+  telegram_update: {
+    history: "only numbers, so that nothing counts twice",
+    download: "the same",
+    erased: "tidy",
+  },
+  server_key: { history: "ours", download: "ours", erased: "ours" },
+  rate_limit: { history: "only counts", download: "the same", erased: "tidy" },
+  journal: {
+    history: "what the backups have to know, with ids only",
+    download: "the same",
+    erased: "it has to outlive what was erased",
+  },
+};
+
+test("every table has a history, a place in the download and an end, or a reason why not", async () => {
+  const { adminUrl } = await newDatabase();
+  const ask = async (text: string) => (await query(adminUrl, text)).map((row) => String(row["name"]));
+  const all = await ask("select tablename as name from pg_tables where schemaname = 'app'");
+  // A new row and a changed one can have a trigger each.
+  const history = await ask(`
+    select c.relname as name from pg_trigger t join pg_class c on c.oid = t.tgrelid
+    where t.tgfoid = 'app.record_event()'::regprocedure and t.tgenabled <> 'D'
+    group by c.relname having bit_or(t.tgtype::int) & 20 = 20`);
+  // What goes when its home goes.
+  const erased = await ask(`
+    with recursive gone as (
+      select 'app.household'::regclass::oid as id
+      union select k.conrelid from pg_constraint k join gone on k.confrelid = gone.id where k.contype = 'f' and k.confdeltype = 'c'
+    )
+    select c.relname as name from gone join pg_class c on c.oid = gone.id where c.oid <> 'app.household'::regclass`);
+  const [snapshot] = await ask(
+    "select pg_get_functiondef('app.household_snapshot(uuid)'::regprocedure) as name",
+  );
+  // Each part of the copy takes its rows from the first table that it names.
+  const download = [...snapshot!.matchAll(/^ {4}'\w+', \(select .*? from app\.(\w+)/gm)].map(
+    ([, name]) => name!,
+  );
+  expect(new Set(download).size).toBe(7);
+
+  const has: Record<Place, string[]> = { history, download, erased };
+  const missing = Object.fromEntries(
+    all.map((table) => [
+      table,
+      (Object.keys(has) as Place[]).filter((place) => !has[place].includes(table)).toSorted(),
+    ]),
+  );
+  const explained = Object.fromEntries(
+    Object.entries(without).map(([table, why]) => [table, Object.keys(why).toSorted()]),
+  );
+  expect(missing).toEqual(explained);
+  // What belongs to a home never stands with the tables for signing in, where this test does not look.
+  expect(
+    await ask(
+      "select table_name as name from information_schema.columns where table_schema = 'auth' and column_name in ('household_id', 'thing_id')",
+    ),
+  ).toEqual([]);
 });

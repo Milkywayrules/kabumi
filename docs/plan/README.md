@@ -143,7 +143,7 @@ The proposal stays as it was written. These points were built in another way, or
 
 All of them use made-up people, mostly Sari and Bagas. No test uses a real person's data.
 
-A new table fails CI until it has walls and stands in `tables.ts`. Nothing checks yet that it also has a history trigger, a place in the erase order and a place in the download, so look at those by hand.
+A new table fails CI until it has walls, stands in `tables.ts`, and has a history trigger, a place in the download and an end when its home is erased. Where one of the last three is missing on purpose, `apps/server/test/tables.test.ts` says why.
 
 ## Accessibility and speed of the base
 

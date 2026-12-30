@@ -20,14 +20,18 @@ export type FileStorage = {
 export function openFiles(
   settings: Pick<
     Settings<"server" | "worker">,
-    "APP_ENV" | "S3_ENDPOINT" | "S3_BUCKET" | "S3_ACCESS_KEY_ID" | "S3_SECRET_ACCESS_KEY"
+    | "APP_ENV"
+    | "S3_FILES_ENDPOINT"
+    | "S3_FILES_BUCKET"
+    | "S3_FILES_ACCESS_KEY_ID"
+    | "S3_FILES_SECRET_ACCESS_KEY"
   >,
 ): FileStorage {
   const {
-    S3_ENDPOINT: endpoint,
-    S3_BUCKET: name,
-    S3_ACCESS_KEY_ID: keyId,
-    S3_SECRET_ACCESS_KEY: secret,
+    S3_FILES_ENDPOINT: endpoint,
+    S3_FILES_BUCKET: name,
+    S3_FILES_ACCESS_KEY_ID: keyId,
+    S3_FILES_SECRET_ACCESS_KEY: secret,
   } = settings;
   if (endpoint && name && keyId && secret) return inBucket({ endpoint, name, keyId, secret });
   if (settings.APP_ENV !== "local") throw new Error("Only a local computer works without a storage");

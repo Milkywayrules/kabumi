@@ -231,10 +231,10 @@ test("a large file goes to the storage while it is made, with its size said firs
   await new Promise((done) => bucket.once("listening", done));
   const storage = openFiles({
     APP_ENV: "local",
-    S3_ENDPOINT: `http://127.0.0.1:${(bucket.address() as AddressInfo).port}`,
-    S3_BUCKET: "test",
-    S3_ACCESS_KEY_ID: "id",
-    S3_SECRET_ACCESS_KEY: "secret",
+    S3_FILES_ENDPOINT: `http://127.0.0.1:${(bucket.address() as AddressInfo).port}`,
+    S3_FILES_BUCKET: "test",
+    S3_FILES_ACCESS_KEY_ID: "id",
+    S3_FILES_SECRET_ACCESS_KEY: "secret",
   });
   const content = Buffer.alloc(3_000_000, "nota ");
   const parts = ["a.txt", "b é.txt"].map((name) => ({

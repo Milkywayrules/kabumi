@@ -65,14 +65,14 @@ const now = new Date("2027-01-20T08:00:00Z");
 const before = (minutes: number) => new Date(now.getTime() - minutes * minute);
 const settings = readSettings("ops", {
   APP_ENV: "local",
-  PUBLIC_URL: "http://localhost",
+  APP_PUBLIC_URL: "http://localhost",
   // Nobody answers there, so a round that wants to make a copy fails with ECONNREFUSED.
-  DATABASE_BACKUP_URL: "postgres://app_backup:secret@127.0.0.1:1/app",
-  BACKUP_KEY: key.toString("hex"),
-  BACKUP_S3_ENDPOINT: "http://localhost",
-  BACKUP_S3_BUCKET: "test",
-  BACKUP_S3_ACCESS_KEY_ID: "id",
-  BACKUP_S3_SECRET_ACCESS_KEY: "secret",
+  DB_BACKUP_URL: "postgres://app_backup:secret@127.0.0.1:1/app",
+  BACKUP_ENCRYPTION_KEY: key.toString("hex"),
+  S3_BACKUPS_ENDPOINT: "http://localhost",
+  S3_BACKUPS_BUCKET: "test",
+  S3_BACKUPS_ACCESS_KEY_ID: "id",
+  S3_BACKUPS_SECRET_ACCESS_KEY: "secret",
 });
 const makesOne = { code: "ECONNREFUSED" };
 

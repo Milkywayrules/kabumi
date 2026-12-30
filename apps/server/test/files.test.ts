@@ -481,10 +481,10 @@ test("the storage gets signed requests, under one folder", async () => {
   });
   const storage = openFiles({
     APP_ENV: "staging",
-    S3_ENDPOINT: "https://storage.example.com",
-    S3_BUCKET: "app-files",
-    S3_ACCESS_KEY_ID: "id",
-    S3_SECRET_ACCESS_KEY: "typed-secret",
+    S3_FILES_ENDPOINT: "https://storage.example.com",
+    S3_FILES_BUCKET: "app-files",
+    S3_FILES_ACCESS_KEY_ID: "id",
+    S3_FILES_SECRET_ACCESS_KEY: "typed-secret",
   });
   await storage.put("a1", [pdf], "application/pdf");
   expect(await new Response(await storage.get("a1")).text()).toBe("file");

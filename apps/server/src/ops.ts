@@ -15,12 +15,12 @@ await start("ops", async () => {
   let journalWorks = true;
   const stops = [
     // Often, because nothing is erased before this, and after a loss the last minutes would be missing.
-    repeat("journal", Math.min(60_000, settings.SIGN_EVERY_SECONDS * 1000), async () => {
+    repeat("journal", Math.min(60_000, settings.HEALTHCHECKS_EVERY_SECONDS * 1000), async () => {
       journalWorks = false;
       await copyJournal(settings, storage);
       journalWorks = true;
     }),
-    repeat("backup", settings.SIGN_EVERY_SECONDS * 1000, async () => {
+    repeat("backup", settings.HEALTHCHECKS_EVERY_SECONDS * 1000, async () => {
       if ((await makeBackup()) && journalWorks) await signOfLife(settings, "backup");
     }),
   ];

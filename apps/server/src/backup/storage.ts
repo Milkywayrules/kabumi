@@ -14,10 +14,10 @@ export type Kind = "hourly" | "weekly";
 export function openStorage(settings: Settings<"ops">) {
   // The seal of a copy proves its content, so the request does not sign it.
   const bucket = openBucket({
-    endpoint: settings.BACKUP_S3_ENDPOINT,
-    name: settings.BACKUP_S3_BUCKET,
-    keyId: settings.BACKUP_S3_ACCESS_KEY_ID,
-    secret: settings.BACKUP_S3_SECRET_ACCESS_KEY,
+    endpoint: settings.S3_BACKUPS_ENDPOINT,
+    name: settings.S3_BACKUPS_BUCKET,
+    keyId: settings.S3_BACKUPS_ACCESS_KEY_ID,
+    secret: settings.S3_BACKUPS_SECRET_ACCESS_KEY,
   });
   const patience = 15 * 60_000;
 

@@ -19,7 +19,7 @@ await start("fetch-backup", async () => {
   const sealed = `${file}.sealed`;
   try {
     await storage.get(key, sealed, Number.POSITIVE_INFINITY);
-    await unseal(sealed, file, Buffer.from(settings.BACKUP_KEY, "hex"), key);
+    await unseal(sealed, file, Buffer.from(settings.BACKUP_ENCRYPTION_KEY, "hex"), key);
   } finally {
     await rm(sealed, { force: true });
   }

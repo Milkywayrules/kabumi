@@ -18,10 +18,10 @@ import { listen, openBot } from "./telegram/bot.ts";
 
 await start("server", async () => {
   const settings = readSettings("server", process.env);
-  const web = openPool(settings.DATABASE_WEB_URL, "web");
-  const ai = openPool(settings.DATABASE_AI_URL, "ai");
-  const auth = openPool(settings.DATABASE_AUTH_URL, "auth");
-  const { PUBLIC_URL: publicUrl, AUTH_SECRET: secret, SIGN_UP_EMAILS: mayJoin = ["*"] } = settings;
+  const web = openPool(settings.DB_WEB_URL, "web");
+  const ai = openPool(settings.DB_AI_URL, "ai");
+  const auth = openPool(settings.DB_AUTH_URL, "auth");
+  const { APP_PUBLIC_URL: publicUrl, AUTH_SECRET: secret, AUTH_SIGN_UP_EMAILS: mayJoin = ["*"] } = settings;
   const { inBackground, finished } = openBackground();
   const bot = openBot(settings);
   const app = createApp({
@@ -42,13 +42,13 @@ await start("server", async () => {
     inBackground,
     mayJoin: (email) => mayJoin[0] === "*" || mayJoin.includes(email),
     secure: publicUrl.startsWith("https:"),
-    ipHeader: settings.TRUSTED_IP_HEADER,
+    ipHeader: settings.AUTH_TRUSTED_IP_HEADER,
   });
   const server = serve({ fetch: app.fetch, port: settings.PORT }, () =>
     log("server started", { version: settings.APP_VERSION, env: settings.APP_ENV }),
   );
-  const stopWatching = repeat("site", settings.SIGN_EVERY_SECONDS * 1000, async () => {
-    if (await siteOpens(settings.PUBLIC_URL)) await signOfLife(settings, "site");
+  const stopWatching = repeat("site", settings.HEALTHCHECKS_EVERY_SECONDS * 1000, async () => {
+    if (await siteOpens(settings.APP_PUBLIC_URL)) await signOfLife(settings, "site");
   });
   // Telegram only comes to an address that everybody can reach.
   const stopListening =

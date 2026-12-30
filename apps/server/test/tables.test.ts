@@ -56,14 +56,10 @@ test("Drizzle knows every table and column as the migrations made them", async (
 });
 
 type Place = "history" | "download" | "erased";
-/** Every table without one of the three, and why. A new table fails until it has all of them or stands here. */
+/** Every table without one of the three, and why. A new table has to have all of them or stand here. */
 const without: Record<string, Partial<Record<Place, string>>> = {
   household: { erased: "it is the home itself, and all others go with it" },
-  membership: {},
-  thing: {},
-  schedule: {},
-  occurrence: {},
-  entry: {},
+  occurrence: { history: "has it, except for a new guess of the day, which the app works out by itself" },
   file: { erased: "eraseFiles goes first, because the stored file has to go before its row" },
   person: {
     history: "a name belongs to a person and not to a home",
@@ -100,7 +96,7 @@ const without: Record<string, Partial<Record<Place, string>>> = {
   },
   ownership_claim: {
     history: "a new owner stands in the history through membership",
-    download: "a request, and what came of it is the role of a person",
+    download: "a request between people, and the copy names them without their roles",
   },
   ai_connection: {
     history: "its page lists it, and each of its changes names it",
@@ -142,12 +138,15 @@ test("every table has a history, a place in the download and an end, or a reason
   const history = await ask(`
     select c.relname as name from pg_trigger t join pg_class c on c.oid = t.tgrelid
     where t.tgfoid = 'app.record_event()'::regprocedure and t.tgenabled <> 'D'
+      and t.tgattr = '' and t.tgqual is null
     group by c.relname having bit_or(t.tgtype::int) & 20 = 20`);
   // What goes when its home goes.
   const erased = await ask(`
     with recursive gone as (
       select 'app.household'::regclass::oid as id
       union select k.conrelid from pg_constraint k join gone on k.confrelid = gone.id where k.contype = 'f' and k.confdeltype = 'c'
+        -- A row that may leave it empty would stay.
+        and not exists (select from pg_attribute a where a.attrelid = k.conrelid and a.attnum = any (k.conkey) and not a.attnotnull)
     )
     select c.relname as name from gone join pg_class c on c.oid = gone.id where c.oid <> 'app.household'::regclass`);
   const [snapshot] = await ask(
@@ -157,23 +156,35 @@ test("every table has a history, a place in the download and an end, or a reason
   const download = [...snapshot!.matchAll(/^ {4}'\w+', \(select .*? from app\.(\w+)/gm)].map(
     ([, name]) => name!,
   );
-  expect(new Set(download).size).toBe(7);
 
   const has: Record<Place, string[]> = { history, download, erased };
   const missing = Object.fromEntries(
-    all.map((table) => [
-      table,
-      (Object.keys(has) as Place[]).filter((place) => !has[place].includes(table)).toSorted(),
-    ]),
+    all
+      .map(
+        (table) =>
+          [
+            table,
+            (Object.keys(has) as Place[]).filter((place) => !has[place].includes(table)).toSorted(),
+          ] as const,
+      )
+      .filter(([, places]) => places.length > 0),
   );
   const explained = Object.fromEntries(
     Object.entries(without).map(([table, why]) => [table, Object.keys(why).toSorted()]),
   );
   expect(missing).toEqual(explained);
-  // What belongs to a home never stands with the tables for signing in, where this test does not look.
+  // What belongs to a home never stands anywhere else, where this test does not look.
   expect(
-    await ask(
-      "select table_name as name from information_schema.columns where table_schema = 'auth' and column_name in ('household_id', 'thing_id')",
-    ),
+    await ask(`
+      select conrelid::regclass::text as name from pg_constraint
+      where contype = 'f' and confrelid in (select oid from pg_class where relnamespace = 'app'::regnamespace)
+        and conrelid not in (select oid from pg_class where relnamespace = 'app'::regnamespace)
+      union select table_schema || '.' || table_name from information_schema.columns
+      where table_schema <> 'app' and column_name in ('household_id', 'thing_id')`),
   ).toEqual([]);
+  expect(
+    await ask(`
+      select distinct schemaname as name from pg_tables
+      where schemaname not in ('pg_catalog', 'information_schema') order by 1`),
+  ).toEqual(["app", "auth", "migration"]);
 });

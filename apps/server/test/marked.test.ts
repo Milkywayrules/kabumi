@@ -5,11 +5,13 @@ import { afterAll, expect, test, vi } from "vitest";
 import { openPool } from "../src/db/pool.ts";
 import { openDownloads } from "../src/downloads/make.ts";
 import { emptyBins, eraseAccounts, eraseHomes } from "../src/erase.ts";
+import { forgetUploads } from "../src/files/uploads.ts";
 import { openapiFile } from "../src/http/openapi.ts";
 import { tools } from "../src/mcp/tools.ts";
 import { planEverySchedule } from "../src/reminders/dates.ts";
 import { openSigner } from "../src/reminders/stop-link.ts";
 import { planSummaries, type Sending, sendSummaries, sendToBrowsers } from "../src/reminders/summaries.ts";
+import { tidy } from "../src/tidy.ts";
 import { standInBot } from "./app.ts";
 import { type Browser, idOf, newApp, publicUrl, uuid } from "./client.ts";
 import { programsOf } from "./program.ts";
@@ -55,19 +57,27 @@ afterAll(() => worker.end());
 const sql = (text: string) => query(adminUrl, text);
 const { newProgram, connect } = programsOf(app);
 
-/** While it is on, the database refuses to add, change or delete a row and repeats all of it in its error. */
+/**
+ * While it is on, the database refuses to add, change or delete a row and repeats all of it in its error. Not in
+ * the two tables that come before the work, because a command that stops there has not touched what somebody typed.
+ * A sequence for each table remembers that it broke, also when all else is rolled back.
+ */
 await sql(`
   create table public.breaks (on_now boolean);
   insert into public.breaks values (false);
+  create schema broke;
   create function public.break_it() returns trigger language plpgsql security definer set search_path = '' as $$
   begin
     if (select on_now from public.breaks) then
+      perform nextval(format('broke.%I', tg_table_name));
       raise exception '${word} % %', tg_table_name, to_jsonb(coalesce(new, old)) using detail = '${word} ${amount}';
     end if;
     return coalesce(new, old);
   end $$;
   do $$ declare t record; begin
-    for t in select schemaname, tablename from pg_tables where schemaname in ('app', 'auth') loop
+    for t in select schemaname, tablename from pg_tables where schemaname in ('app', 'auth')
+      and tablename not in ('rate_limit', 'telegram_update') loop
+      execute format('create sequence broke.%I', t.tablename);
       execute format('create trigger a_break before insert or update or delete on %I.%I for each row execute function public.break_it()', t.schemaname, t.tablename);
     end loop;
   end $$`);
@@ -96,18 +106,23 @@ const worked = new Set<string>();
 let broke = 0;
 
 type Send = (method: string, path: string, body?: unknown) => Promise<{ status: number; body: any }>; // oxlint-disable-line typescript/no-explicit-any
-/** Sends a command twice, first to a database that breaks. Only then it has to work. */
-const twice = (send: Send) => async (method: string, path: string, body?: unknown) => {
+/** Sends a command that writes three times: with something wrong in it, to a database that breaks, and as it should be. */
+const thrice = (send: Send) => async (method: string, path: string, body?: unknown) => {
   const { name } =
     operations.find((one) => one.method === method && one.pattern.test(`/api/v1${path.split("?")[0]}`)) ?? {};
   if (!name) throw new Error(`The contract does not know ${method} ${path}`);
+  const [field] = Object.keys(body ?? {});
+  if (field) {
+    const refused = await send(method, path, { ...(body as object), [field]: { [word]: word } });
+    expect(refused.status, name).toBe(400);
+  }
   if (method !== "GET" && (await whileBroken(() => send(method, path, body))).status === 500) broke++;
   const answer = await send(method, path, body);
   if (answer.status >= 300) throw new Error(`${name}: ${answer.status} ${JSON.stringify(answer.body)}`);
   worked.add(name);
   return answer.body;
 };
-const as = (who: Browser) => twice((method, path, body) => who.send(method, `/api/v1${path}`, body));
+const as = (who: Browser) => thrice((method, path, body) => who.send(method, `/api/v1${path}`, body));
 const cookies = (who: Browser) => [...who.cookies].map(([name, value]) => `${name}=${value}`).join("; ");
 
 async function newPerson(name: string) {
@@ -204,7 +219,7 @@ test("no command writes what people typed into a log, also when the database rep
     mediaType: "application/pdf",
     bytes: pdf.length,
   });
-  const inBytes = twice(async (method, path) => {
+  const inBytes = thrice(async (method, path) => {
     const answer = await app.request(`/api/v1${path}`, {
       method,
       headers: { Origin: publicUrl, Cookie: cookies(sari.browser), "Content-Length": String(pdf.length) },
@@ -216,6 +231,14 @@ test("no command writes what people typed into a log, also when the database rep
   await inBytes("POST", `${at}/files/${file.id}/content`);
   await inBytes("GET", `${at}/files/${file.id}/content`);
   await ask("GET", `${at}/files?thingId=${thing.id}`);
+
+  // One that never arrives.
+  await ask("POST", `${at}/files`, {
+    of: { type: "entry", id: entry.id },
+    name: `${word}.pdf`,
+    mediaType: "application/pdf",
+    bytes: pdf.length,
+  });
 
   // Into the bin, out of it, and gone.
   const gone = await ask("POST", `${at}/things`, newThing(`${word} 5`));
@@ -263,7 +286,7 @@ test("no command writes what people typed into a log, also when the database rep
   await ask("POST", "/connections", { request: again.request, homeId: home.id, canWrite: true });
   const program = await connect(sari.browser, home.id);
   marks.push(program.keys.access_token, program.keys.refresh_token);
-  const byProgram = twice(program.call);
+  const byProgram = thrice(program.call);
   await byProgram("GET", "/connection");
   for (const answer of ["confirm", "refuse"]) {
     const { version } = await ask("GET", `${at}/things/${mine.id}`).catch(() => thing);
@@ -286,10 +309,12 @@ test("no command writes what people typed into a log, also when the database rep
   // Ways to reach somebody.
   const keys = createECDH("prime256v1");
   keys.generateKeys();
+  const [key, secret] = [keys.getPublicKey("base64url"), randomBytes(16).toString("base64url")];
+  marks.push(key, secret);
   const push = await ask("POST", "/channels", {
     address: `https://fcm.googleapis.com/fcm/send/${word}`,
-    key: keys.getPublicKey("base64url"),
-    secret: randomBytes(16).toString("base64url"),
+    key,
+    secret,
   });
   await ask("POST", `/channels/${push.id}/test`);
   const link = await ask("POST", "/channels/telegram-link", { agreed: telegramText });
@@ -332,7 +357,9 @@ test("no command writes what people typed into a log, also when the database rep
   await bagas.ask("POST", `${at}/claim/cancel`);
   await sql(`delete from app.ownership_claim;
     insert into app.ownership_claim (household_id, claimant_id, ready_at) values ('${home.id}', '${bagas.id}', now())`);
+  await whileBroken(() => worker.query("select app.finish_claims()").catch(() => undefined));
   await worker.query("select app.finish_claims()");
+  await worker.query("select app.remind_of_claims()");
   await ask("POST", `${at}/claim/take-back`);
 
   // The end.
@@ -348,6 +375,7 @@ test("no command writes what people typed into a log, also when the database rep
   marks.push(code);
   await ask("POST", "/me/prove", { code });
   const laptop = await newBrowser().signIn(sari.email);
+  marks.push(...laptop.cookies.values());
   const { items: devices } = await ask("GET", "/devices");
   await ask("POST", `/devices/${devices.find((one: { isThis: boolean }) => !one.isThis).id}/off`);
   await as(await newBrowser().signIn(sari.email))("POST", "/sign-out");
@@ -355,10 +383,14 @@ test("no command writes what people typed into a log, also when the database rep
   await bagas.ask("POST", "/me/delete");
   await ask("POST", "/devices/all-off");
   expect((await laptop.send("GET", "/api/v1/me")).status).toBe(401);
+  await sql(`update app.household set deleted_at = now(), erase_after = now() - interval '2 minutes' where id = '${other.id}';
+    update app.file set created_at = now() - interval '2 days' where status = 'waiting';
+    update app.export set expires_at = now() - interval '1 day'`);
+  const clear = () => openDownloads(worker, files).clear();
   for (let i = 0; i < 2; i++) {
-    for (const erase of [emptyBins, eraseHomes, eraseAccounts]) {
-      await whileBroken(() => erase(worker, files).catch(() => undefined));
-      await erase(worker, files);
+    for (const end of [emptyBins, eraseHomes, eraseAccounts, forgetUploads, clear, tidy]) {
+      await whileBroken(() => end(worker, files).catch(() => undefined));
+      await end(worker, files);
     }
     await sql("update app.journal set copied_at = now()");
   }
@@ -368,12 +400,39 @@ test("no command writes what people typed into a log, also when the database rep
   // A new command has to come by here too.
   expect(operations.map(({ name }) => name).filter((name) => !worked.has(name))).toEqual([]);
   expect(broke).toBeGreaterThan(50);
+  // It broke where the words are, and not only at something on the way there.
+  const tables = await query(
+    adminUrl,
+    "select sequencename as name from pg_sequences where schemaname = 'broke' and last_value is not null",
+  );
+  expect(tables.map(({ name }) => name)).toEqual(
+    expect.arrayContaining(
+      "household thing schedule occurrence entry file person channel delivery invitation deletion_request export".split(
+        " ",
+      ),
+    ),
+  );
+  // Each of these says that something broke, so a line that repeats the error would stand here.
+  for (const said of [
+    "telegram update failed",
+    "a schedule cannot be planned",
+    "something in the bin stays",
+    "a closed home stays",
+    "an ended account stays",
+    "an old upload stays",
+    "an old download stays",
+  ])
+    expect(lines.join("\n")).toContain(said);
   expect(lines.length).toBeGreaterThan(300);
   expect(lines.filter((line) => line.includes('"request failed"')).length).toBeGreaterThan(50);
   expect(lines.filter((line) => marks.some((mark) => holds(line, mark)))).toEqual([]);
 });
 
-const holds = (line: string, mark: string) => line.toLowerCase().includes(mark.toLowerCase());
+/** The six digits of a code can stand in a random id by chance, so there they count only on their own. */
+const holds = (line: string, mark: string) =>
+  /^\d{6}$/.test(mark)
+    ? new RegExp(`(?<![0-9a-f])${mark}(?![0-9a-f])`).test(line)
+    : line.toLowerCase().includes(mark.toLowerCase());
 
 /** An AI app calls every tool. */
 async function useEveryTool(browser: Browser, homeId: string) {
@@ -462,6 +521,7 @@ async function inTelegram({ text, data }: { text?: string; data?: string }) {
   expect(await post()).toBe(200);
 }
 
+const nextYear = () => new Date("2028-01-12T03:00:00Z");
 const twoDaysLater = () => new Date("2027-01-12T03:00:00Z");
 /** The worker, first with a database that breaks, then with nobody who takes a message, and then as it should. */
 async function remind() {
@@ -490,6 +550,8 @@ async function remind() {
     await sendSummaries(worker, how);
     await sendToBrowsers(worker, how);
   };
+  // By next year there are new dates to write.
+  await whileBroken(() => planEverySchedule(worker, nextYear()));
   await whileBroken(() => run(wrong).catch(() => undefined));
   await run(wrong);
   await sql(

@@ -1,0 +1,43 @@
+name: Ada yang rusak
+description: Kabumi tidak bekerja seperti seharusnya
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah melapor. Issue ini bisa dibaca siapa saja, jadi jangan sertakan nama, alamat, pelat nomor, nominal, atau foto tagihan asli. You can also write in English.
+  - type: textarea
+    id: what
+    attributes:
+      label: Yang terjadi
+      description: Apa yang kamu lihat? Screenshot boleh, asal datanya contoh.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Yang seharusnya terjadi
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Cara mengulanginya
+      description: Langkah demi langkah, supaya orang lain bisa melihat hal yang sama.
+      placeholder: |
+        1. Buka halaman Kendaraan
+        2. Tekan Tambah
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Dipakai di mana
+      description: HP atau komputer, browser, bahasa. Untuk CLI, sebutkan perintah dan versinya.
+      placeholder: Chrome di HP Android, bahasa Indonesia
+  - type: textarea
+    id: more
+    attributes:
+      label: Catatan lain
+      description: Seberapa sering terjadi, sejak kapan, pesan error, dan issue lain yang terkait.

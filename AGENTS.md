@@ -51,7 +51,7 @@ Many branches run at once, so prefer a new file over editing a shared one.
 
 ## Words
 
-Load the [kabumi-write-like-a-human](.claude/skills/kabumi-write-like-a-human/SKILL.md) skill for every text that people read. The app speaks Indonesian by default, and English. Write each language from the idea, never as a translation.
+Load the [kabumi-write-like-a-human](.claude/skills/kabumi-write-like-a-human/SKILL.md) skill for every text that people read. The app speaks Indonesian by default, and English. Write each language from the idea, never as a translation. [Issues are in Indonesian](docs/workflow.md#a-piece-of-work), and what else the crew writes in this repository is in English.
 
 ## Finishing work
 

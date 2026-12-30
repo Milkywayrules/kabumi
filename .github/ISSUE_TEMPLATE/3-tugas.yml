@@ -1,0 +1,36 @@
+name: Tugas untuk kru
+description: Pekerjaan yang sudah jelas dan muat dalam satu pull request
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Latar belakang
+      description: Siapa yang butuh ini dan kapan, atau apa yang ditemukan. Sertakan link ke rencana, keputusan, atau kode yang terkait.
+    validations:
+      required: true
+  - type: textarea
+    id: work
+    attributes:
+      label: Yang perlu dikerjakan
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Selesai kalau
+      description: Hal yang bisa dicoba orang lain, termasuk satu hal yang harus ditolak.
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: not
+    attributes:
+      label: Tidak termasuk
+      description: Yang mungkin dikira orang ikut dikerjakan di sini.
+  - type: textarea
+    id: related
+    attributes:
+      label: Kaitan
+      description: Tulis "Menunggu #12" kalau issue itu harus selesai dulu.

@@ -7,7 +7,7 @@ Usage: board.py              read GitHub through the gh command
 Nearly every state is worked out instead of set by hand, so it cannot go stale:
   waits for the owner   label needs-owner
   in review             an open pull request says "Closes #N" or "Part of #N"
-  blocked               a line "Blocked by #N" names something that is still open
+  blocked               a line "Menunggu #N" or "Blocked by #N" names something that is still open
   not shaped            the text has no checklist
   ready                 everything else
 Issues and pull requests by strangers get no state and only show their number, because
@@ -48,7 +48,7 @@ def sort(items):
     for number, issue in sorted(issues.items()):
         body = text_of(issue)
         labels = {label["name"] for label in issue["labels"]}
-        blockers = [n for line in re.findall(r"^\W*blocked by\b(.+)$", body, re.I | re.M) for n in numbers(line) if n in still_open]
+        blockers = [n for line in re.findall(r"^\W*(?:menunggu|blocked by)\b(.+)$", body, re.I | re.M) for n in numbers(line) if n in still_open]
         note = ""
         if "needs-owner" in labels:
             state = "waits for the owner"
@@ -108,13 +108,13 @@ def self_test():
 
     items = [
         issue(1), issue(2, "- [X] works\n\nBlocked by: #1, #99"), issue(3, "Blocked by #99\n- [ ] works"), issue(4, "Blocked by: -\n\n#1 is related"),
-        issue(5, "**Blocked by:** issue #30\n- [ ] works"), issue(6, labels=["needs-owner"]), issue(7), issue(8),
+        issue(5, "**Blocked by:** issue #30\n- [ ] works"), issue(6, labels=["needs-owner"]), issue(7), issue(8), issue(9, "### Kaitan\n\nMenunggu #1\n\n### Selesai kalau\n\n- [ ] works"),
         issue(20, "Closes #7", pull_request={}, draft=False), issue(21, "part of #8", pull_request={}, draft=True),
         issue(22, None, pull_request={}), issue(23, "<!-- Closes #1 -->", pull_request={}),
         issue(30, author_association="NONE"), issue(31, "Closes #3", pull_request={}, author_association="CONTRIBUTOR"),
     ]
     got = {state: [row[0] for row in rows] for state, rows in sort(items).items()}
-    want = {"waits for the owner": [6], "in review": [7, 8], "ready": [1, 3], "blocked": [2, 5], "not shaped": [4]}
+    want = {"waits for the owner": [6], "in review": [7, 8], "ready": [1, 3], "blocked": [2, 5, 9], "not shaped": [4]}
     if got != want:
         print(f"FAIL: board.py: expected {want}, got {got}", file=sys.stderr)
     return int(got != want)

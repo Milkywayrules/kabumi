@@ -1,0 +1,31 @@
+name: Ide atau permintaan
+description: Sesuatu yang belum bisa dilakukan di Kabumi
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ceritakan dulu masalahnya di rumah, baru idenya. Issue ini bisa dibaca siapa saja, jadi jangan sertakan data pribadi. You can also write in English.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalahnya
+      description: Siapa di rumah yang mengalaminya, dan kapan?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Usulan
+      description: Apa yang kamu harapkan bisa dilakukan?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: Cara yang dipakai sekarang
+      description: Misalnya dicatat di buku, atau pilihan lain yang sudah kamu pikirkan.
+  - type: textarea
+    id: more
+    attributes:
+      label: Catatan lain

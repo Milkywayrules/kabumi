@@ -5,6 +5,7 @@ import { StorageError } from "../bucket.ts";
 import type { FileStorage } from "../files/storage.ts";
 import { errorKind, log } from "../log.ts";
 import { dayIn } from "../time.ts";
+import { dataOf } from "./data.ts";
 import { pageOf, type Snapshot } from "./page.ts";
 import { type Part, zip } from "./zip.ts";
 
@@ -153,13 +154,7 @@ async function send(
   for (;;) {
     const proofs = pathsOf(snapshot, keys, folder);
     const page = Buffer.from(await pageOf(snapshot, { locale, day, home: homeName, proofs }));
-    const data = Buffer.from(
-      JSON.stringify(
-        { ...snapshot, files: files.map((file) => ({ ...file, path: proofs.get(file.id) ?? null })) },
-        null,
-        2,
-      ),
-    );
+    const data = Buffer.from(JSON.stringify(dataOf(snapshot, proofs, timeZone), null, 2));
     let isGone = false;
     const parts: Part[] = [
       { name: "index.html", bytes: page.length, open: () => Promise.resolve(page) },

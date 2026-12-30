@@ -108,6 +108,8 @@ test("a copy holds everything of the home, and a page that anybody can read", as
       await ok(sari, "POST", `${of}/done`, { clientId: uuid(), version: 1, settledOn: "2027-01-10" });
     else await ok(sari, "PATCH", of, { version: date.version, billedIdr: 777_000 });
   }
+  // Late in the evening in London, and the next day at home.
+  await admin.query("update app.thing set archived_at = '2027-01-08T20:00:00Z' where id = $1", [thing.id]);
   await ok(sari, "POST", "/private-space", { timeZone: "Asia/Jakarta" });
   const asked = await ok(sari, "POST", `${path}/downloads`);
   expect(asked).toMatchObject({ home: "Rumah <Sari>", status: "waiting", bytes: null });
@@ -145,7 +147,27 @@ test("a copy holds everything of the home, and a page that anybody can read", as
   expect(page).toContain("Belum selesai: 20 Februari 2027 (Rp&nbsp;777.000)".replace("&nbsp;", "\u00A0"));
   expect(page).toMatch(/10 Januari 2027<\/td><td>Selesai<\/td><td class="money"><\/td><td>Ambil struk/);
   const data = JSON.parse(all["data.json"]!);
-  expect(data).toMatchObject({ household: { id: home.id }, things: [{ name: "Listrik" }] });
+  expect(data).toMatchObject({
+    household: { name: "Rumah <Sari>" },
+    things: [{ name: "Listrik", archived_on: "2027-01-09" }],
+    entries: [{ happened_on: "2027-01-09", amount_idr: 481_500 }],
+  });
+  // Every row still finds the others, and who paid.
+  const [paid] = data.entries;
+  const named = (name: string) => data.people.find((one: { name: string }) => one.name === name).id;
+  expect(paid).toMatchObject({
+    thing_id: data.things[0].id,
+    paid_by: named("Bagas"),
+    created_by: named("Sari"),
+  });
+  expect(data.dates.find(({ id }: { id: string }) => id === paid.occurrence_id)).toMatchObject({
+    settled_on: "2027-01-09",
+    settled_by: named("Sari"),
+  });
+  expect(data.files.map((one: { entry_id: string }) => one.entry_id)).toEqual([paid.id, paid.id, paid.id]);
+  // Nothing says at what time somebody used the app, also not an id of ours, which starts with that moment.
+  expect(all["data.json"]).not.toMatch(/\d{4}-\d\d-\d\d[T ]\d\d:/);
+  expect(all["data.json"]).not.toMatch(/_at"|[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-/);
   // Where a proof is stored is nobody's business.
   expect(all["data.json"]).not.toContain("storage_key");
 

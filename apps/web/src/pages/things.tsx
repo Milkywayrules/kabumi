@@ -23,7 +23,10 @@ export function Things() {
       {data && things.length > 0 ? (
         <List {...data} all={things} />
       ) : (
-        <p className="mt-4 text-ink-quiet">{t("none")}</p>
+        <>
+          <p className="mt-4 text-ink-quiet">{t("none")}</p>
+          {archived.length > 0 && <ToCosts />}
+        </>
       )}
       <div className="mt-6">
         <ButtonLink look="quiet" icon="plus" link={<Link to="/add" />}>
@@ -32,6 +35,17 @@ export function Things() {
       </div>
       {archived.length > 0 && <Archive things={archived} />}
     </Page>
+  );
+}
+
+function ToCosts() {
+  const t = useTranslations("costs");
+  return (
+    <div>
+      <ButtonLink look="quiet" link={<Link to="/things/costs" />}>
+        {t("link")}
+      </ButtonLink>
+    </div>
   );
 }
 
@@ -81,7 +95,10 @@ function List({ all, overview, dates, members }: Data) {
 
   return (
     <div className="mt-5 grid items-start gap-5 md:grid-cols-[1fr_1.4fr]">
-      <Money dates={[...late, ...soon]} />
+      <div className="grid gap-3 md:sticky md:top-5">
+        <Money dates={[...late, ...soon]} />
+        <ToCosts />
+      </div>
       <ul className="grid list-none gap-2">
         {sorted.map((thing) => {
           const date = first.get(thing.id);
@@ -158,7 +175,7 @@ function Money({ dates }: { dates: DueDate[] }) {
   ];
   if (sorted.length + unknown.size === 0) return null;
   return (
-    <div className="grid gap-2 md:sticky md:top-5">
+    <div className="grid gap-2">
       {sorted.length > 0 && (
         <MoneyPanel title={t("toSetAside")} total={words.money(sum(sorted))} parts={parts} />
       )}

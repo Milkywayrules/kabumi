@@ -46,7 +46,7 @@ Change the state in the pull request that changes the topic.
 | 1.4.1 Several vehicles, tax, five-year renewal, driving licence, insurance | part | Papers to bring, and the physical check |
 | 1.4.2 Fuel, odometer, oil and service | part | Real consumption, tyres, battery, brakes |
 | 1.4.3 Public page for vehicle tax | built | |
-| 1.4.4 Archiving a sold vehicle | part | The page cannot do it yet |
+| 1.4.4 Archiving a sold vehicle | built | |
 | 1.4.5 Emission test, electric vehicles | open | |
 | 1.4.6 Handing over the history to a buyer | later | |
 | **1.5 Appliances and the house** | | |
@@ -60,7 +60,7 @@ Change the state in the pull request that changes the topic.
 | 1.6.3 Chores, pets, plants, family dates, emergency sheet | open | |
 | 1.6.4 Health: vaccinations, medicine, check-ups | open | Sensitive data. Decide first whether we want it at all |
 | **1.7 Money and proof** | | |
-| 1.7.1 Costs by month and by thing | part | API, CLI and AI have it, the page does not |
+| 1.7.1 Costs by month and by thing | built | |
 | 1.7.2 Sum to set aside for the next 30 days | built | |
 | 1.7.3 Photo or PDF as proof | built | |
 | 1.7.4 Who owes whom | open | |

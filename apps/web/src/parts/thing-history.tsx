@@ -22,18 +22,38 @@ export function ThingHistory({
   first,
   household,
   titles,
+  paid,
 }: {
   homeId: string;
   thingId: string;
   first: HistoryPage;
   household: Household;
   titles: Titles;
+  paid: { ever: number; thisYear: number; unknown: number };
 }) {
   const t = useTranslations("thing");
+  const unknown = useTranslations("costs");
+  const words = useWords();
   const { items: entries, more } = useMore(first, (after) => api.entries(homeId, thingId, after), t("more"));
+  // The total of a single payment would only repeat it.
+  const hasTotal =
+    paid.ever > 0 &&
+    (first.next !== null || first.items.filter(({ content }) => "amountIdr" in content).length > 1);
   return (
     <section className="grid content-start gap-3">
       <Heading>{t("history")}</Heading>
+      {hasTotal && (
+        <p>
+          {t.rich(paid.thisYear > 0 && paid.thisYear < paid.ever ? "paidEverAndNow" : "paidEver", {
+            ever: words.money(paid.ever),
+            now: words.money(paid.thisYear),
+            b: (text) => <strong className="type-figure text-lg">{text}</strong>,
+          })}
+        </p>
+      )}
+      {hasTotal && paid.unknown > 0 && (
+        <p className="text-ink-quiet">{unknown("unknown", { count: paid.unknown })}</p>
+      )}
       {entries.length === 0 && <p className="text-ink-quiet">{t("noHistory")}</p>}
       <ul className="list-none">
         {entries.map((entry) => (

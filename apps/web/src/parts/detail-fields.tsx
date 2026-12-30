@@ -56,13 +56,19 @@ export function DetailFields({ value, onChange, wrong }: Props) {
   );
 }
 
-/** Such as "Daikin 1/2 PK, Kamar depan, dibeli 3 Mei 2025", or nothing. */
-export function DetailLine({ details }: Pick<Thing, "details">) {
+/** Such as "Daikin 1/2 PK, Kamar depan, dibeli 3 Mei 2025", and below it "Untuk Ibu", or nothing. */
+export function DetailLine({ details, forWhom }: Pick<Thing, "details" | "forWhom">) {
+  const thing = useTranslations("thing");
   const t = useTranslations("appliance");
   const words = useWords();
   const { plate, brand, room, boughtOn } = details;
   const known = [plate, brand, room, boughtOn && t("bought", { day: words.shortDay(boughtOn) })].filter(
     Boolean,
   );
-  return known.length > 0 && <p className="wrap-anywhere text-ink-quiet">{known.join(", ")}</p>;
+  return (
+    <>
+      {known.length > 0 && <p className="wrap-anywhere text-ink-quiet">{known.join(", ")}</p>}
+      {forWhom && <p className="wrap-anywhere text-ink-quiet">{thing("forName", { name: forWhom })}</p>}
+    </>
+  );
 }

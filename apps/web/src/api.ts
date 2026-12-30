@@ -1,6 +1,7 @@
 import { telegramText } from "@app/contract";
 import type {
   allowProgram,
+  archiveThing,
   AskingApp,
   backToProgram,
   BinItem,
@@ -44,6 +45,7 @@ import type {
   changeThing,
   copyHome,
   copyThing,
+  costs,
   downloadLink,
   markDone,
   newInvitation,
@@ -195,6 +197,9 @@ export const api = {
     send<WholeThing>("POST", `/homes/${home}/things`, body),
   changeThing: (home: string, id: string, body: Input<typeof changeThing>) =>
     send<Thing>("PATCH", `/homes/${home}/things/${id}`, body),
+  /** Sold or thrown away, or back in use. */
+  archiveThing: (home: string, id: string, body: Input<typeof archiveThing>) =>
+    send<Thing>("POST", `/homes/${home}/things/${id}/archive`, body),
   deleteThing: (home: string, id: string, version: number) =>
     send<void>("POST", `/homes/${home}/things/${id}/delete`, { version }),
   shareThing: (home: string, id: string, body: Input<typeof shareThing>) =>
@@ -222,6 +227,10 @@ export const api = {
     send<Entry>("POST", `/homes/${home}/entries`, body),
   entries: (home: string, thingId: string, after?: string) =>
     ask<Page<Entry>>(`/homes/${home}/entries?${search({ thingId, after })}`),
+
+  /** What was paid in this period, both days included. */
+  costs: async (home: string, asked: { by: "month" | "thing"; from: string; to: string }) =>
+    (await ask<Output<typeof costs>>(`/homes/${home}/costs?${search(asked)}`)).items.map(placed(home)),
 
   history: (home: string, after?: string) => ask<Page<Change>>(`/homes/${home}/history?${search({ after })}`),
   undo: (home: string, change: string) => send<void>("POST", `/homes/${home}/history/${change}/undo`),

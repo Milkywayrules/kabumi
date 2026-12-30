@@ -4,6 +4,7 @@ import { Icon } from "./icon.tsx";
 import { ItemPicture } from "./item-picture.tsx";
 import type { ItemName } from "./items.ts";
 import type { State } from "./status.tsx";
+import { TurnButton } from "./turn-button.tsx";
 
 export type DayMark = {
   item: ItemName;
@@ -82,8 +83,8 @@ export function MonthCalendar(props: Props) {
         <h2 aria-live="polite" className="type-display me-auto text-3xl leading-none">
           {title}
         </h2>
-        <MonthButton icon="previous" label={labels.previous} onClick={() => turnTo(addDays(first, -1))} />
-        <MonthButton icon="next" label={labels.next} onClick={() => turnTo(next)} />
+        <TurnButton icon="previous" label={labels.previous} onClick={() => turnTo(addDays(first, -1))} />
+        <TurnButton icon="next" label={labels.next} onClick={() => turnTo(next)} />
       </div>
       <table
         ref={table}
@@ -133,27 +134,6 @@ export function MonthCalendar(props: Props) {
         </tbody>
       </table>
     </section>
-  );
-}
-
-function MonthButton({
-  icon,
-  label,
-  onClick,
-}: {
-  icon: "previous" | "next";
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-control hover:bg-sunken"
-    >
-      <Icon name={icon} />
-    </button>
   );
 }
 

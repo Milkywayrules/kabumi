@@ -253,6 +253,29 @@ const things = createRoute({
   },
   component: lazyRouteComponent(() => import("./pages/things.tsx"), "Things"),
 });
+const costs = createRoute({
+  getParentRoute: () => inside,
+  path: "/things/costs",
+  validateSearch: ({ year }: Record<string, unknown>): { year?: number | undefined } => ({
+    year: Number.isInteger(year) && isDay(`${String(year)}-01-01`) ? Number(year) : undefined,
+  }),
+  loaderDeps: ({ search: { year } }) => ({ year }),
+  loader: async ({ context: { session: known }, deps }) => {
+    const thisYear = Number(todayIn(known.places[0]).slice(0, 4));
+    // Nobody has paid anything yet in a year that has not begun.
+    const year = Math.min(deps.year ?? thisYear, thisYear);
+    const period = { from: `${year}-01-01`, to: `${year}-12-31` };
+    const [all, ofThings, ofMonths] = await whileAtHome(known, () =>
+      Promise.all([
+        fromAll(known, (id) => api.things(id)),
+        fromAll(known, (id) => api.costs(id, { by: "thing", ...period })),
+        fromAll(known, (id) => api.costs(id, { by: "month", ...period })),
+      ]),
+    );
+    return { year, isThisYear: year === thisYear, all, ofThings, ofMonths };
+  },
+  component: lazyRouteComponent(() => import("./pages/costs.tsx"), "Costs"),
+});
 const thing = createRoute({
   getParentRoute: () => inside,
   path: "/things/$thingId",
@@ -265,16 +288,27 @@ const thing = createRoute({
     if (!here || !isId.test(thingId)) throw notFound();
     const { id } = here;
     const today = todayIn(here);
+    const paid = async (from: Day, to: Day) =>
+      (await api.costs(id, { by: "thing", from, to })).find((one) => one.thing?.id === thingId);
+    const year = today.slice(0, 4);
     const open = (from: Day, to: Day) => api.dates(id, { from, to, status: "open", thingId });
     try {
-      const [whole, late, coming, { needsDate }, history, members] = await Promise.all([
-        api.thing(id, thingId),
-        open(addDays(today, -farAway), addDays(today, -1)),
-        open(today, addDays(today, farAway)),
-        api.overview(id), // only it has the dates without a day
-        api.entries(id, thingId),
-        api.members(id),
-      ]);
+      const [whole, late, coming, { needsDate }, history, members, paidEver, paidThisYear] =
+        await Promise.all([
+          api.thing(id, thingId),
+          open(addDays(today, -farAway), addDays(today, -1)),
+          open(today, addDays(today, farAway)),
+          api.overview(id), // only it has the dates without a day
+          api.entries(id, thingId),
+          api.members(id),
+          paid("1900-01-01", "2199-12-31"),
+          paid(`${year}-01-01`, `${year}-12-31`),
+        ]);
+      const paidSums = {
+        ever: paidEver?.paidIdr ?? 0,
+        thisYear: paidThisYear?.paidIdr ?? 0,
+        unknown: paidEver?.unknown ?? 0,
+      };
       const dates = [...late, ...coming, ...needsDate.filter((date) => date.thing.id === thingId)];
       // With several rules, each line of its history says which one it was.
       const done = hasRules(whole)
@@ -288,7 +322,7 @@ const thing = createRoute({
       const titles = new Map(
         hasRules(whole) ? [...done, ...dates].map((date) => [date.id, date.schedule.title]) : [],
       );
-      return { homeId: id, today, whole, dates, history, titles, members: members.items };
+      return { homeId: id, today, whole, dates, history, titles, members: members.items, paidSums };
     } catch (error) {
       if (error instanceof ApiError && error.code === "not_found") throw notFound();
       throw error;
@@ -406,6 +440,7 @@ export const routeTree = root.addChildren([
     addAtHome,
     calendar,
     things,
+    costs,
     thing,
     reminders,
     settings,

@@ -49,7 +49,7 @@ function useArrive() {
 /** Nobody can take this back, so it says first what the others will see. */
 function ShareDialog({
   homeId,
-  thing: { id, name: thing, version, details },
+  thing: { id, name: thing, version, details, forWhom },
   partPaid,
   homes,
   onClose,
@@ -66,7 +66,10 @@ function ShareDialog({
   const { id: to, name: home } = homes.find(({ id: one }) => one === wanted) ?? homes[0]!;
   const isBinFull = keep === "everything" && problem?.code === "bin_not_empty";
 
-  const named = (["plate", "brand", "room", "boughtOn"] as const).filter((key) => details[key] !== null);
+  const seen = { ...details, forWhom };
+  const named = (["plate", "brand", "room", "boughtOn", "forWhom"] as const).filter(
+    (key) => seen[key] !== null,
+  );
 
   const share = () =>
     run(async () => {

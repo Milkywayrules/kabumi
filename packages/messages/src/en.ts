@@ -448,6 +448,26 @@ export const en = {
     archive: "Archive",
     archived: "no more reminders",
   },
+  costs: {
+    title: "Spending",
+    link: "See what was paid",
+    paidIn: "Paid in {year}",
+    paidThisYear: "Paid this year",
+    previous: "Previous year",
+    next: "Next year",
+    things: "What it was for",
+    months: "Month by month",
+    part: "{part} of the total",
+    small: "less than 1%",
+    private: "This includes {amount} that only you can see.",
+    archived: "in the archive",
+    none: "No payments noted in {year}.",
+    unknown:
+      "{count, plural, one {# payment has no amount, so it is not counted.} other {# payments have no amount, so they are not counted.}}",
+    unknownOf:
+      "Not counted, because the amount is missing: {count, plural, one {# payment} other {# payments}} for {names}.",
+    text: "This counts the payments, fuel and services that you note here.",
+  },
   calendar: {
     title: "Calendar",
     previous: "Previous month",
@@ -829,6 +849,21 @@ export const en = {
     due: "Next due date",
     dueAlone: "Only this date moves. The next ones stay.",
     changed: "Your changes are saved.",
+    forWhom: "Who is it for?",
+    forWhomHelp: "What you call them is enough, such as “Mum”. You can leave it empty.",
+    forName: "For {name}",
+    paidEver: "Paid in total: <b>{ever}</b>",
+    paidEverAndNow: "Paid in total: <b>{ever}</b>, of which {now} this year",
+    gone: {
+      action: "Sold or thrown away",
+      done: "{thing} is in the archive now, without reminders.",
+      title: "In the archive",
+      text: "No reminders since {day}. Its history and receipts are still here.",
+      shared:
+        "If you shared it with a home, the reminders go on there. Using it here again would remind you twice.",
+      bringBack: "Use it again",
+      isBack: "{thing} is in use again, with its reminders.",
+    },
     delete: "Delete",
     deleteTitle: "Delete {thing}?",
     deleteThing: "Delete {thing}",
@@ -854,7 +889,13 @@ export const en = {
       where: "Which home?",
       what: "What goes along?",
       ways: { fresh_start: "A fresh start", everything: "Everything" },
-      details: { plate: "number plate", brand: "brand", room: "room", boughtOn: "day of purchase" },
+      details: {
+        plate: "number plate",
+        brand: "brand",
+        room: "room",
+        boughtOn: "day of purchase",
+        forWhom: "who it is for",
+      },
       texts: {
         everything: "Payments, proofs, notes and history move too, and everyone there can see them.",
         everythingWith:
@@ -1025,7 +1066,7 @@ export const en = {
     look: "Only look",
     change: "Look and change",
     lookText:
-      "It can read everything you keep there: bills, payments, notes, number plates, the names of the people at home and the history. It can't change anything.",
+      "It can read everything you keep there: bills, payments, who things are for, notes, number plates, the names of the people at home and the history. It can't change anything.",
     changeText:
       "It can also add things, change them and mark them as done. Deleting still happens only here.",
     ai: "If an AI runs this program, that AI reads it too.",
@@ -1038,7 +1079,7 @@ export const en = {
       calls: "It calls itself “{name}”. We can't tell whether that is true.",
       private: "This app can then read everything in “Only me”.",
       lookText:
-        "It can read everything you keep there: bills, payments, notes, the names of the people at home and the history. It doesn't get pictures of receipts, and no number plates unless somebody wrote one into a name or a note. It can't change anything.",
+        "It can read everything you keep there: bills, payments, who things are for, notes, the names of the people at home and the history. It doesn't get pictures of receipts, and no number plates unless somebody wrote one into a name or a note. It can't change anything.",
       ai: "What it reads goes to the people who make this app, and their privacy rules apply there.",
       where: "Only say yes if you just connected it yourself, from that app. The answer goes to {to}.",
       onComputer:

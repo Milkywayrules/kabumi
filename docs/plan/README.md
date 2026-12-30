@@ -121,7 +121,6 @@ The proposal stays as it was written. These points were built in another way, or
 | --- | --- |
 | Customer number and how to pay | Not built, no stage |
 | Papers to prepare for the five-year renewal | Not built, no stage |
-| An item says whom it is for, a sold vehicle is archived, costs by month and thing | The API can do it, the page cannot yet |
 | "Open in your browser" hint | Not built, no stage |
 | A second date for BPJS, when the cover stops | Only a hint while adding |
 | Telegram leads and email backs it up | Each channel that works gets its own message |

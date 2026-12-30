@@ -450,6 +450,25 @@ export const id = {
     archive: "Arsip",
     archived: "tidak diingatkan lagi",
   },
+  costs: {
+    title: "Pengeluaran",
+    link: "Lihat yang sudah dibayar",
+    paidIn: "Dibayar sepanjang {year}",
+    paidThisYear: "Dibayar tahun ini",
+    previous: "Tahun sebelumnya",
+    next: "Tahun berikutnya",
+    things: "Untuk apa saja",
+    months: "Tiap bulan",
+    part: "{part} dari total",
+    small: "kurang dari 1%",
+    private: "Termasuk {amount} yang hanya kamu yang lihat.",
+    archived: "di Arsip",
+    none: "Belum ada pembayaran yang dicatat di {year}.",
+    unknown: "{count, plural, other {# pembayaran tidak ada jumlahnya, jadi belum ikut dihitung.}}",
+    unknownOf:
+      "Belum ikut dihitung karena tidak ada jumlahnya: {count, plural, other {# pembayaran}} {names}.",
+    text: "Yang dihitung adalah pembayaran, bensin, dan servis yang kamu catat di sini.",
+  },
   calendar: {
     title: "Kalender",
     previous: "Bulan sebelumnya",
@@ -836,6 +855,21 @@ export const id = {
     due: "Jatuh tempo berikutnya",
     dueAlone: "Hanya tanggal ini yang pindah. Yang berikutnya tetap.",
     changed: "Perubahan tersimpan.",
+    forWhom: "Untuk siapa?",
+    forWhomHelp: "Cukup panggilannya, misalnya “Ibu”. Boleh dikosongkan.",
+    forName: "Untuk {name}",
+    paidEver: "Total dibayar <b>{ever}</b>",
+    paidEverAndNow: "Total dibayar <b>{ever}</b>, tahun ini {now}",
+    gone: {
+      action: "Sudah dijual atau dibuang",
+      done: "{thing} masuk Arsip dan tidak diingatkan lagi.",
+      title: "Di Arsip",
+      text: "Sejak {day} tidak diingatkan lagi. Riwayat dan buktinya tetap ada.",
+      shared:
+        "Kalau sudah kamu bagikan ke rumah, pengingatnya jalan di sana. Dipakai lagi di sini, kamu diingatkan dua kali.",
+      bringBack: "Pakai lagi",
+      isBack: "{thing} dipakai lagi, dan pengingatnya jalan lagi.",
+    },
     delete: "Hapus",
     deleteTitle: "Hapus {thing}?",
     deleteThing: "Hapus {thing}",
@@ -862,7 +896,13 @@ export const id = {
       where: "Ke rumah mana?",
       what: "Apa yang ikut?",
       ways: { fresh_start: "Mulai baru", everything: "Semuanya" },
-      details: { plate: "plat nomor", brand: "merek", room: "ruangan", boughtOn: "tanggal beli" },
+      details: {
+        plate: "plat nomor",
+        brand: "merek",
+        room: "ruangan",
+        boughtOn: "tanggal beli",
+        forWhom: "untuk siapa",
+      },
       texts: {
         everything: "Pembayaran, bukti, catatan, dan riwayatnya ikut pindah dan bisa dilihat semua orang.",
         everythingWith:
@@ -1029,7 +1069,7 @@ export const id = {
     look: "Melihat saja",
     change: "Melihat dan mengubah",
     lookText:
-      "Bisa membaca semua yang dicatat di sana: tagihan, pembayaran, keterangan, plat nomor, nama orang di rumah, dan riwayatnya. Tidak bisa mengubah apa pun.",
+      "Bisa membaca semua yang dicatat di sana: tagihan, pembayaran, untuk siapa, keterangan, plat nomor, nama orang di rumah, dan riwayatnya. Tidak bisa mengubah apa pun.",
     changeText:
       "Bisa juga menambah catatan, mengubahnya, dan menandai beres. Menghapus tetap cuma bisa di sini.",
     ai: "Kalau yang menjalankan program ini AI, AI itu ikut membaca isinya.",
@@ -1042,7 +1082,7 @@ export const id = {
       calls: "Aplikasi ini menyebut dirinya “{name}”. Nama itu belum tentu benar.",
       private: "Semua isi “Hanya saya” jadi bisa dibaca aplikasi ini.",
       lookText:
-        "Bisa membaca semua yang dicatat di sana: tagihan, pembayaran, keterangan, nama orang di rumah, dan riwayatnya. Foto bukti tidak ikut. Plat nomor juga tidak, kecuali ditulis di nama atau keterangan. Tidak bisa mengubah apa pun.",
+        "Bisa membaca semua yang dicatat di sana: tagihan, pembayaran, untuk siapa, keterangan, nama orang di rumah, dan riwayatnya. Foto bukti tidak ikut. Plat nomor juga tidak, kecuali ditulis di nama atau keterangan. Tidak bisa mengubah apa pun.",
       ai: "Yang dibaca aplikasi ini sampai ke pembuatnya, dan di sana berlaku aturan privasi mereka.",
       where:
         "Izinkan cuma kalau kamu sendiri yang baru menyambungkannya dari aplikasi itu. Jawabannya dikirim ke {to}.",

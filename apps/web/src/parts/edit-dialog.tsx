@@ -1,4 +1,4 @@
-import type { Day, DueDate, Schedule, Thing, WholeThing } from "@app/contract";
+import { type Day, type DueDate, limits, type Schedule, type Thing, type WholeThing } from "@app/contract";
 import { Button, Choice, Dialog, TextField, useMessage } from "@app/ui";
 import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -85,6 +85,7 @@ export function EditDialog({
   const paysTax = whole.schedules.some(({ template }) => template === "vehicle-tax");
   const [tried, setTried] = useState(false);
   const [name, setName] = useState(whole.name);
+  const [forWhom, setForWhom] = useState(whole.forWhom ?? "");
   const [plate, setPlate] = useState(whole.details.plate ?? "");
   const [typed, setTyped] = useState(() => typedOf(whole.details));
   const [amount, setAmount] = useState(() => write(schedule?.expectedIdr ?? null));
@@ -129,10 +130,12 @@ export function EditDialog({
       const isDetailNew = (Object.keys(newDetails) as (keyof typeof newDetails)[]).some(
         (key) => newDetails[key] !== details[key],
       );
-      if (name.trim() !== done.thing.name || isDetailNew) {
+      const newForWhom = forWhom.trim() || null;
+      if (name.trim() !== done.thing.name || newForWhom !== done.thing.forWhom || isDetailNew) {
         const thing = await api.changeThing(homeId, whole.id, {
           version: done.thing.version,
           name,
+          forWhom: newForWhom,
           ...(isDetailNew && { details: newDetails }),
         });
         done.thing = { ...done.thing, ...thing };
@@ -205,6 +208,18 @@ export function EditDialog({
             value={name}
             onValueChange={setName}
             error={name.trim() ? wrong("name") : required}
+          />
+        )}
+        {hasName && (
+          <TextField
+            label={t("forWhom")}
+            help={t("forWhomHelp")}
+            name="for-whom"
+            autoComplete="off"
+            maxLength={limits.forWhom}
+            value={forWhom}
+            onValueChange={setForWhom}
+            error={wrong("forWhom")}
           />
         )}
         {hasName && isVehicle && (

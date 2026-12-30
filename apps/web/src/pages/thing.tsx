@@ -1,6 +1,6 @@
-import { daysBetween, type Entry, type Schedule } from "@app/contract";
-import { Button, Dialog, Icon, ItemPicture, itemOf, Status, useMessage } from "@app/ui";
-import { useLoaderData, useNavigate, useRouter } from "@tanstack/react-router";
+import { daysBetween, type Entry, type Schedule, type Thing } from "@app/contract";
+import { Button, Dialog, focusHeading, Icon, ItemPicture, itemOf, Status, useMessage } from "@app/ui";
+import { useLoaderData, useNavigate, useRouteContext, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useFormatter, useTranslations } from "use-intl";
 import { api, lastChange } from "../api.ts";
@@ -21,8 +21,8 @@ import { ShiftDialog } from "../parts/shift-dialog.tsx";
 import { ThingHistory } from "../parts/thing-history.tsx";
 import { useUndo } from "../parts/undo.ts";
 import { RuleDates } from "../parts/rule-dates.tsx";
-import { askedFor, isLate, soonDays, useWords } from "../say.ts";
-import { Trouble, useWork } from "../work.tsx";
+import { askedFor, homeZone, isLate, soonDays, todayAt, useWords } from "../say.ts";
+import { Trouble, useSave, useWork } from "../work.tsx";
 
 export function ThingPage() {
   const t = useTranslations("thing");
@@ -31,7 +31,9 @@ export function ThingPage() {
   const things = useTranslations("things");
   const words = useWords();
   const shown = useLoaderData({ from: "/inside/things/$thingId" });
-  const { homeId, today, whole, dates, history, titles, members } = shown;
+  const { homeId, today, whole, dates, history, titles, members, paidSums } = shown;
+  // Somebody can lose this home while the page is still open.
+  const zone = useRouteContext({ from: "/inside" }).session.places.find(({ id }) => id === homeId)?.timeZone;
   const householdOf = useHouseholds(members);
   const household = householdOf(homeId);
   const pay = usePay({ days: { [homeId]: today }, householdOf });
@@ -40,6 +42,9 @@ export function ThingPage() {
   const finishLabel = useFinishLabel();
   const isVehicle = whole.kind === "vehicle";
   const several = hasRules(whole);
+  const isGone = whole.archivedAt !== null;
+  // Without the reminders beside them, the other parts have the page for themselves.
+  const wide = isGone ? "max-w-3xl md:col-span-2" : "";
   const [asking, setAsking] = useState<"edit" | "delete" | "shift" | "card" | "note" | "day" | "rule" | null>(
     null,
   );
@@ -73,7 +78,7 @@ export function ThingPage() {
         </span>
         <div className="grid min-w-0 gap-1.5">
           <PageTitle title={whole.name} tab={things("title")} />
-          <DetailLine details={whole.details} />
+          <DetailLine {...whole} />
           {next && !several && (
             <Status state={isLate(next, today) ? "late" : "soon"}>{words.when(next, today)}</Status>
           )}
@@ -85,9 +90,25 @@ export function ThingPage() {
           )}
         </div>
       </header>
-      <section className="grid content-start gap-3">
-        <Heading>{t("next")}</Heading>
-        {next && several ? (
+      <section className={`grid content-start gap-3 ${wide}`}>
+        <Heading>{t(isGone ? "gone.title" : "next")}</Heading>
+        {isGone ? (
+          <>
+            <p>
+              {t("gone.text", {
+                day: words.shortDay(todayAt(zone ?? homeZone(), new Date(whole.archivedAt!))),
+              })}
+            </p>
+            {/* A fresh start in a home archives the private one too, and nothing here tells it from a sold one. */}
+            {onlyMe && <p>{t("gone.shared")}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Archive homeId={homeId} thing={whole} />
+              <Button look="quiet" onClick={() => edit(null)}>
+                {t("editTitle", { thing: whole.name })}
+              </Button>
+            </div>
+          </>
+        ) : next && several ? (
           <RuleDates
             homeId={homeId}
             today={today}
@@ -143,39 +164,44 @@ export function ThingPage() {
           <p className="text-ink-quiet">{t("noNext")}</p>
         )}
       </section>
-      <section className="grid content-start gap-3 md:row-span-2">
-        <Heading>{t("reminders")}</Heading>
-        <ul className="grid list-none gap-3">
-          {whole.schedules.map((schedule) => (
-            <Rule
-              key={schedule.id}
-              schedule={schedule}
-              household={household}
-              {...(several && { onEdit: () => edit(schedule.id) })}
-            />
-          ))}
-        </ul>
-        <div className="flex flex-wrap gap-2">
-          {missing.length > 0 && (
-            <Button look="quiet" onClick={() => setAsking("rule")}>
-              {vehicle("addRule")}
+      {/* Rules that remind of nothing would only confuse. They are back when the thing is. */}
+      {!isGone && (
+        <section className="grid content-start gap-3 md:row-span-2">
+          <Heading>{t("reminders")}</Heading>
+          <ul className="grid list-none gap-3">
+            {whole.schedules.map((schedule) => (
+              <Rule
+                key={schedule.id}
+                schedule={schedule}
+                household={household}
+                {...(several && { onEdit: () => edit(schedule.id) })}
+              />
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            {missing.length > 0 && (
+              <Button look="quiet" onClick={() => setAsking("rule")}>
+                {vehicle("addRule")}
+              </Button>
+            )}
+            <Button look="quiet" onClick={() => edit(several ? null : (whole.schedules[0]?.id ?? null))}>
+              {several ? t("editTitle", { thing: whole.name }) : t("edit")}
             </Button>
-          )}
-          <Button look="quiet" onClick={() => edit(several ? null : (whole.schedules[0]?.id ?? null))}>
-            {several ? t("editTitle", { thing: whole.name }) : t("edit")}
-          </Button>
-        </div>
-      </section>
-      <div className="grid content-start gap-8">
-        {isVehicle && (
+          </div>
+        </section>
+      )}
+      <div className={`grid content-start gap-8 ${wide}`}>
+        {isVehicle && !(isGone && !lastKmOf(history.items)) && (
           <section className="grid content-start gap-3">
             <Heading>{vehicle("lastKmTitle")}</Heading>
             <LastReading entries={history.items} />
-            <div>
-              <Button look="quiet" onClick={() => setAsking("note")}>
-                {vehicle("note")}
-              </Button>
-            </div>
+            {!isGone && (
+              <div>
+                <Button look="quiet" onClick={() => setAsking("note")}>
+                  {vehicle("note")}
+                </Button>
+              </div>
+            )}
           </section>
         )}
         <ThingHistory
@@ -185,6 +211,7 @@ export function ThingPage() {
           first={history}
           household={household}
           titles={titles}
+          paid={paidSums}
         />
       </div>
       <div className="flex flex-wrap gap-2 md:col-span-2">
@@ -193,6 +220,7 @@ export function ThingPage() {
           thing={whole}
           partPaid={dates.some(({ paidIdr, paidUnknown }) => paidIdr > 0 || paidUnknown > 0)}
         />
+        {several && !isGone && <Archive homeId={homeId} thing={whole} />}
         <Button look="quiet" onClick={() => setAsking("delete")}>
           {t("deleteThing", { thing: whole.name })}
         </Button>
@@ -254,6 +282,9 @@ export function ThingPage() {
   );
 }
 
+const lastKmOf = (entries: Entry[]) =>
+  entries.find(({ content }) => "odometerKm" in content && content.odometerKm !== null);
+
 function LastReading({ entries }: { entries: Entry[] }) {
   const t = useTranslations("vehicle");
   const words = useWords();
@@ -312,6 +343,37 @@ function Rule({
         </button>
       )}
     </li>
+  );
+}
+
+/** For what was sold or thrown away, and back again. Nothing is lost, so it asks no question first. */
+function Archive({
+  homeId,
+  thing: { id, name: thing, version, archivedAt },
+}: {
+  homeId: string;
+  thing: Thing;
+}) {
+  const t = useTranslations("thing.gone");
+  const undoOf = useUndo(homeId);
+  const { busy, run, show } = useSave({ inMessage: true });
+  const isGone = archivedAt !== null;
+  return (
+    <Button
+      look="quiet"
+      disabled={busy}
+      onClick={() =>
+        void run(async () => {
+          await api.archiveThing(homeId, id, { version, archived: !isGone });
+          const change = lastChange();
+          await show(t(isGone ? "isBack" : "done", { thing }), undoOf([change]));
+          // This button is gone now, and another one stands somewhere else.
+          focusHeading({ preventScroll: true });
+        })
+      }
+    >
+      {t(isGone ? "bringBack" : "action")}
+    </Button>
   );
 }
 

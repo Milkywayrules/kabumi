@@ -130,7 +130,9 @@ home="$(send /api/v1/homes '{"name":"Rumah","timeZone":"Asia/Jakarta"}' | sed 's
 bill="{\"clientId\":\"$(uuid)\",\"title\":\"Tagihan\",\"rule\":{\"mode\":\"once\",\"anchorDate\":\"$(date -u -d '-3 days' +%F)\"}}"
 send "/api/v1/homes/$home/things" "{\"clientId\":\"$(uuid)\",\"kind\":\"utility\",\"name\":\"Listrik\",\"schedules\":[$bill]}" >/dev/null
 zone=UTC && [[ "$(date -u +%-H)" -ge 5 ]] || zone=Asia/Singapore
-sql "update app.person_setting set remind_at = '05:00', time_zone = '$zone'" >/dev/null
+# The worker can have looked before the bill was there. Then it is done with this day, so it has to forget that.
+sql "delete from app.delivery where kind = 'day' and status = 'cancelled';
+  update app.person_setting set remind_at = '05:00', time_zone = '$zone'" >/dev/null
 reminded() { compose logs --no-color kabumi-worker | grep -q "Listrik: Tagihan, sudah lewat"; }
 until_ok "a reminder comes by email" 45 reminded
 [[ "$(curl -s -b "$cookies" "$site/api/v1/messages")" == *'"name":"Listrik"'* ]] || fail "the app does not show the reminder"

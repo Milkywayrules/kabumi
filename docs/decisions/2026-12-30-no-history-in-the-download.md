@@ -3,18 +3,17 @@
 - Status: accepted
 - Decided by: captain
 
-The download of a home has its things, reminders, dates, payments, notes and proofs, and who paid. It does not have the history of changes, which says who changed what and when. While somebody lives in the home, they read that history in the app.
+The download of a home has its things, reminders, dates, payments, notes and proofs, and who paid. Its `data.json` also says who added each of them and when. It does not say what was changed later, nor what stood there before.
 
 ## Why
 
-- The history still holds what somebody replaced or threw away: an old amount, a note that was meant for nobody, a name. What is in the bin stays out of the download, and the history would bring it back in.
-- What somebody erases also leaves the history. A copy on the computer of a person who left would keep it.
+- The history still holds what somebody replaced or threw away: an old amount, a note that was meant for nobody, a name. The app shows these old values to nobody, and what is in the bin stays out of the download. With the history, both would come back in.
 - What a person needs later is whether a bill was paid, when, by whom and how much. That is in the download already, with the proof.
 
 ## What we rejected
 
 - **All of it.** It would hand the corrections of everybody at home to each person who leaves.
-- **Only who and when, without the old values.** Almost nothing in it would help anybody, and it would show at which hours somebody was busy in the app.
+- **The list that the app shows, without old values.** It says who changed which thing and when. That helps to undo a mistake, and nobody can undo anything in a copy.
 
 ## What would make us reopen this
 

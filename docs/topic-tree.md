@@ -25,7 +25,7 @@ Change the state in the pull request that changes the topic.
 | **1.1 Household and people** | | |
 | 1.1.1 Several homes for one person, two roles | built | |
 | 1.1.2 Invitations by link or QR code | built | |
-| 1.1.3 People without an account: a child, a grandparent, a helper | part | The page cannot say yet whom a thing is for |
+| 1.1.3 People without an account: a child, a grandparent, a helper | built | A word on the thing, see the [decision](decisions/2026-12-24-no-data-about-children.md) |
 | 1.1.4 Leaving, separating, closing a home, an owner who is gone | built | [How it works](plan/data-model.md#who-is-at-home) |
 | 1.1.5 Private things | built | [Decision](decisions/2026-12-24-private-items.md) |
 | 1.1.6 History, undo and the bin | built | |

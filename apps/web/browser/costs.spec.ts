@@ -58,7 +58,7 @@ test("a sold motorbike asks for nothing any more, keeps its history, and comes b
   // With the keyboard alone, and found again a year later in the archive.
   await button(page, "Sudah dijual atau dibuang").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Sudah tidak dipakai" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Di Arsip" })).toBeVisible();
   await expect(title(page)).toBeFocused();
   await page.goto("/calendar?day=2027-01-16");
   await expect(page.getByText("Tidak ada yang jatuh tempo.")).toBeVisible();
@@ -107,6 +107,7 @@ test("what was paid, for each year, thing and month", async ({ page }) => {
   await button(page, "Tahun sebelumnya").click();
   await expect(page.getByRole("heading", { name: "Dibayar sepanjang 2026" })).toBeVisible();
   await expect(page.getByText("Rp 1.100.000")).toBeVisible();
+  await expect(page.getByText("Termasuk Rp 100.000 yang hanya kamu yang lihat.")).toBeVisible();
   await expect(
     page.getByText("Belum ikut dihitung karena tidak ada jumlahnya: 1 pembayaran Air."),
   ).toBeVisible();
@@ -126,6 +127,22 @@ test("what was paid, for each year, thing and month", async ({ page }) => {
   await page.evaluate(() => (document.documentElement.style.fontSize = ""));
   await page.getByRole("link", { name: "Listrik" }).click();
   await expect(page.getByText("Total dibayar Rp 900.000")).toBeVisible();
+});
+
+test("something free costs nothing, and something without an amount is not called free", async ({ page }) => {
+  const { ask } = await signedIn(page);
+  const { home, things } = await newHome(ask, january);
+  await pay(ask, home.id, things[0]!.id, "2026-12-10", null);
+  await pay(ask, home.id, things[1]!.id, "2027-01-10", 0);
+  await page.goto("/things/costs");
+  await expect(row(page, "Januari")).toContainText("Rp 0");
+  await expect(row(page, "Listrik").last()).toContainText("Rp 0");
+  await button(page, "Tahun sebelumnya").click();
+  await expect(row(page, "Desember")).toContainText("Jumlah tidak dicatat");
+  await expect(page.getByRole("heading", { name: "Dibayar sepanjang 2026" })).toHaveCount(0);
+  await looksRight(page);
+  await page.goto("/things/costs?year=2000");
+  await expect(button(page, "Tahun sebelumnya")).toHaveAttribute("aria-disabled", "true");
 });
 
 test("a thing says whom it is for", async ({ page }) => {

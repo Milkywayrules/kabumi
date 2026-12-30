@@ -459,6 +459,7 @@ export const en = {
     months: "Month by month",
     part: "{part} of the total",
     small: "less than 1%",
+    private: "This includes {amount} that only you can see.",
     archived: "in the archive",
     none: "No payments noted in {year}.",
     unknown:
@@ -856,8 +857,10 @@ export const en = {
     gone: {
       action: "Sold or thrown away",
       done: "{thing} is in the archive now, without reminders.",
-      title: "No longer in use",
+      title: "In the archive",
       text: "No reminders since {day}. Its history and receipts are still here.",
+      shared:
+        "If you shared it with a home, the reminders go on there. Using it here again would remind you twice.",
       bringBack: "Use it again",
       isBack: "{thing} is in use again, with its reminders.",
     },
@@ -1063,7 +1066,7 @@ export const en = {
     look: "Only look",
     change: "Look and change",
     lookText:
-      "It can read everything you keep there: bills, payments, notes, number plates, the names of the people at home and the history. It can't change anything.",
+      "It can read everything you keep there: bills, payments, who things are for, notes, number plates, the names of the people at home and the history. It can't change anything.",
     changeText:
       "It can also add things, change them and mark them as done. Deleting still happens only here.",
     ai: "If an AI runs this program, that AI reads it too.",
@@ -1076,7 +1079,7 @@ export const en = {
       calls: "It calls itself “{name}”. We can't tell whether that is true.",
       private: "This app can then read everything in “Only me”.",
       lookText:
-        "It can read everything you keep there: bills, payments, notes, the names of the people at home and the history. It doesn't get pictures of receipts, and no number plates unless somebody wrote one into a name or a note. It can't change anything.",
+        "It can read everything you keep there: bills, payments, who things are for, notes, the names of the people at home and the history. It doesn't get pictures of receipts, and no number plates unless somebody wrote one into a name or a note. It can't change anything.",
       ai: "What it reads goes to the people who make this app, and their privacy rules apply there.",
       where: "Only say yes if you just connected it yourself, from that app. The answer goes to {to}.",
       onComputer:

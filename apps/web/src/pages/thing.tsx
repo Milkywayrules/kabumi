@@ -99,6 +99,8 @@ export function ThingPage() {
                 day: words.shortDay(todayAt(zone ?? homeZone(), new Date(whole.archivedAt!))),
               })}
             </p>
+            {/* A fresh start in a home archives the private one too, and nothing here tells it from a sold one. */}
+            {onlyMe && <p>{t("gone.shared")}</p>}
             <div className="flex flex-wrap gap-2">
               <Archive homeId={homeId} thing={whole} />
               <Button look="quiet" onClick={() => edit(null)}>

@@ -65,6 +65,22 @@ test("a bill of one's own is added and stands among the others", async ({ page }
   await looksRight(page);
 });
 
+test("the private one that stays behind says that the reminders go on at home", async ({ page }) => {
+  const { ask, home, mine, bill } = await start(page);
+  await ask("POST", `/homes/${mine.id}/things/${bill.id}/share`, {
+    keep: "fresh_start",
+    version: 1,
+    to: home.id,
+    clientId: crypto.randomUUID(),
+  });
+  await page.goto(`/things/${bill.id}?private=true`);
+  await expect(page.getByRole("heading", { name: "Di Arsip" })).toBeVisible();
+  await expect(
+    page.getByText("Kalau sudah kamu bagikan ke rumah, pengingatnya jalan di sana."),
+  ).toBeVisible();
+  await looksRight(page);
+});
+
 test("everything goes to the home, after the bin is empty", async ({ page, mistakes }) => {
   const { ask, home, mine, bill } = await start(page);
   const note = await ask("POST", `/homes/${mine.id}/entries`, {
@@ -73,11 +89,13 @@ test("everything goes to the home, after the bin is empty", async ({ page, mista
     content: { kind: "note", happenedOn: "2027-01-01", note: "Rahasia" },
   });
   await ask("POST", `/homes/${mine.id}/entries/${note.id}/delete`, { version: 1 });
+  await ask("PATCH", `/homes/${mine.id}/things/${bill.id}`, { version: 1, forWhom: "Ibu" });
   await page.goto(`/things/${bill.id}?private=true`);
   await button(page, "Bagikan ke rumah").click();
   const dialog = page.getByRole("dialog", { name: "Bagikan Cicilan?" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("radio", { name: "Semuanya" }).click();
+  await expect(dialog.getByText("Yang ikut pindah: untuk siapa,")).toBeVisible();
   await looksRight(page);
   await dialog.getByRole("button", { name: "Bagikan ke Rumah Sari & Bagas" }).click();
   await expect(dialog.getByRole("alert")).toContainText("Di tempat sampah masih ada bagian dari Cicilan.");

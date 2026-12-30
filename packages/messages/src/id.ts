@@ -461,6 +461,7 @@ export const id = {
     months: "Tiap bulan",
     part: "{part} dari total",
     small: "kurang dari 1%",
+    private: "Termasuk {amount} yang hanya kamu yang lihat.",
     archived: "di Arsip",
     none: "Belum ada pembayaran yang dicatat di {year}.",
     unknown: "{count, plural, other {# pembayaran tidak ada jumlahnya, jadi belum ikut dihitung.}}",
@@ -862,8 +863,10 @@ export const id = {
     gone: {
       action: "Sudah dijual atau dibuang",
       done: "{thing} masuk Arsip dan tidak diingatkan lagi.",
-      title: "Sudah tidak dipakai",
+      title: "Di Arsip",
       text: "Sejak {day} tidak diingatkan lagi. Riwayat dan buktinya tetap ada.",
+      shared:
+        "Kalau sudah kamu bagikan ke rumah, pengingatnya jalan di sana. Dipakai lagi di sini, kamu diingatkan dua kali.",
       bringBack: "Pakai lagi",
       isBack: "{thing} dipakai lagi, dan pengingatnya jalan lagi.",
     },
@@ -1066,7 +1069,7 @@ export const id = {
     look: "Melihat saja",
     change: "Melihat dan mengubah",
     lookText:
-      "Bisa membaca semua yang dicatat di sana: tagihan, pembayaran, keterangan, plat nomor, nama orang di rumah, dan riwayatnya. Tidak bisa mengubah apa pun.",
+      "Bisa membaca semua yang dicatat di sana: tagihan, pembayaran, untuk siapa, keterangan, plat nomor, nama orang di rumah, dan riwayatnya. Tidak bisa mengubah apa pun.",
     changeText:
       "Bisa juga menambah catatan, mengubahnya, dan menandai beres. Menghapus tetap cuma bisa di sini.",
     ai: "Kalau yang menjalankan program ini AI, AI itu ikut membaca isinya.",
@@ -1079,7 +1082,7 @@ export const id = {
       calls: "Aplikasi ini menyebut dirinya “{name}”. Nama itu belum tentu benar.",
       private: "Semua isi “Hanya saya” jadi bisa dibaca aplikasi ini.",
       lookText:
-        "Bisa membaca semua yang dicatat di sana: tagihan, pembayaran, keterangan, nama orang di rumah, dan riwayatnya. Foto bukti tidak ikut. Plat nomor juga tidak, kecuali ditulis di nama atau keterangan. Tidak bisa mengubah apa pun.",
+        "Bisa membaca semua yang dicatat di sana: tagihan, pembayaran, untuk siapa, keterangan, nama orang di rumah, dan riwayatnya. Foto bukti tidak ikut. Plat nomor juga tidak, kecuali ditulis di nama atau keterangan. Tidak bisa mengubah apa pun.",
       ai: "Yang dibaca aplikasi ini sampai ke pembuatnya, dan di sana berlaku aturan privasi mereka.",
       where:
         "Izinkan cuma kalau kamu sendiri yang baru menyambungkannya dari aplikasi itu. Jawabannya dikirim ke {to}.",

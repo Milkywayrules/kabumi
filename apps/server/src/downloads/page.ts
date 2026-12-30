@@ -16,6 +16,7 @@ type DateRow = Row & {
 };
 /** What `app.household_snapshot` gives, as far as the page shows it. A list without rows is null. */
 export type Snapshot = {
+  household: { time_zone: string };
   people: (Row & { name: string | null })[] | null;
   things:
     | (Row & {
@@ -75,6 +76,9 @@ type About = {
   proofs: Map<string, string>;
 };
 
+/** A phone names a photo after the moment at which it was taken, so a copy never shows that name. */
+export const isPhoto = (file: { media_type: string }) => file.media_type.startsWith("image/");
+
 const dayOf = (date: DateRow) => date.moved_to ?? date.due_on ?? date.guess_on;
 const newestFirst = (a: { day: Day }, b: { day: Day }) => b.day.localeCompare(a.day);
 
@@ -102,8 +106,9 @@ export async function pageOf(snapshot: Snapshot, { locale, day, home, proofs }: 
     (filesOf.get(id) ?? [])
       .map((file) => {
         const path = proofs.get(file.id);
-        if (!path) return `<li>${safe(t("missing", { name: file.name }))}</li>`;
-        return `<li><a href="${safe(path.split("/").map(encodeURIComponent).join("/"))}">${safe(file.name)}</a></li>`;
+        if (!path) return `<li>${safe(t("missing", { name: isPhoto(file) ? t("photo") : file.name }))}</li>`;
+        const name = isPhoto(file) ? path.slice(path.lastIndexOf("/") + 1) : file.name;
+        return `<li><a href="${safe(path.split("/").map(encodeURIComponent).join("/"))}">${safe(name)}</a></li>`;
       })
       .join("");
   const row = (on: Day, what: string, amount: string, more: (string | null | false)[], under = "") =>

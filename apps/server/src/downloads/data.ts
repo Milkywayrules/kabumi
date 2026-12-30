@@ -1,5 +1,5 @@
 import { dayIn } from "../time.ts";
-import type { Snapshot } from "./page.ts";
+import { isPhoto, type Snapshot } from "./page.ts";
 
 const isId = /^id$|_id$|_by$|^personal_of$/;
 const isMoment = /_at$|^erase_after$/;
@@ -8,7 +8,8 @@ const isMoment = /_at$|^erase_after$/;
  * What `data.json` says: the days that people chose and who paid, but never the moment at which somebody used the
  * app. Our own ids hold that moment too, so every copy has new ones, which still tie its rows together.
  */
-export function dataOf(snapshot: Snapshot, proofs: Map<string, string>, timeZone: string): object {
+export function dataOf(snapshot: Snapshot, proofs: Map<string, string>): object {
+  const timeZone = snapshot.household.time_zone;
   const newIds = new Map<string, string>();
   const newId = (id: string) => {
     const known = newIds.get(id);
@@ -27,7 +28,11 @@ export function dataOf(snapshot: Snapshot, proofs: Map<string, string>, timeZone
         return isMoment.test(key) ? [] : [[key, value]];
       }),
     );
-  const files = (snapshot.files ?? []).map((file) => ({ ...file, path: proofs.get(file.id) ?? null }));
+  const files = (snapshot.files ?? []).map((file) => ({
+    ...file,
+    name: isPhoto(file) ? null : file.name,
+    path: proofs.get(file.id) ?? null,
+  }));
   return Object.fromEntries(
     Object.entries({ ...snapshot, files }).map(([part, rows]: [string, object | null]) => [
       part,

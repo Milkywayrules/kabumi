@@ -21,6 +21,7 @@ export const serverId = {
     room: "Ada di {room}",
     boughtOn: "Dibeli {day}",
     archived: "Sudah diarsipkan, tidak diingatkan lagi.",
+    photo: "Foto",
     missing: "{name} (berkasnya sudah tidak ada)",
   },
   mail: {

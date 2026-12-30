@@ -5,7 +5,9 @@
 
 The download of a home has its things, reminders, dates, payments, notes and proofs, and who paid. Its `data.json` also says who added most of them. It has no list of later changes, and no names, notes or amounts that were replaced.
 
-It never says at what time somebody used the app. It has the days that people chose, such as the day of a payment, and the day on which a thing went to the archive. Our ids begin with the moment at which they were made, so each copy gets new ones, which only tie its own rows together.
+It leaves out the times at which the app recorded what somebody did, and the clock of the files in the ZIP stands at midnight. It has the days that people chose, such as the day of a payment, and the day on which a thing went to the archive. Our ids begin with the moment at which they were made, so each copy gets new ones, which only tie its own rows together. A phone names a photo after the moment at which it was taken, so the photo has the day and the thing as its name instead.
+
+A PDF stays as it was uploaded, with its name, and can hold the time at which it was made. So can a note, when somebody wrote a time in it.
 
 ## Why
 

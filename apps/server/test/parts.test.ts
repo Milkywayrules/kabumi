@@ -36,8 +36,8 @@ const run = (part: string, env: Record<string, string>) => {
   return { child, output: () => output };
 };
 const signIn = (urls: { app_auth: string; app_ai: string }) => ({
-  DATABASE_AI_URL: urls.app_ai,
-  DATABASE_AUTH_URL: urls.app_auth,
+  DB_AI_URL: urls.app_ai,
+  DB_AUTH_URL: urls.app_auth,
   AUTH_SECRET: "only for tests ".repeat(3),
 });
 const until = async (what: () => boolean, output = () => "") => {
@@ -56,18 +56,18 @@ test("worker and server start on an empty database, give signs of life and stop 
   const { adminUrl, urls } = await newDatabase("empty");
   const everyPart = {
     APP_ENV: "local",
-    PUBLIC_URL: outsideUrl,
+    APP_PUBLIC_URL: outsideUrl,
     HEALTHCHECKS_URL: outsideUrl,
     HEALTHCHECKS_PING_KEY: "key",
   };
   const worker = run("worker", {
     ...everyPart,
-    DATABASE_ADMIN_URL: adminUrl,
-    DATABASE_WEB_URL: urls.app_web,
-    DATABASE_AI_URL: urls.app_ai,
-    DATABASE_AUTH_URL: urls.app_auth,
-    DATABASE_WORKER_URL: urls.app_worker,
-    DATABASE_BACKUP_URL: urls.app_backup,
+    DB_ADMIN_URL: adminUrl,
+    DB_WEB_URL: urls.app_web,
+    DB_AI_URL: urls.app_ai,
+    DB_AUTH_URL: urls.app_auth,
+    DB_WORKER_URL: urls.app_worker,
+    DB_BACKUP_URL: urls.app_backup,
   });
   await until(() => signs.includes("/key/reminders?create=1"));
 
@@ -77,7 +77,7 @@ test("worker and server start on an empty database, give signs of life and stop 
   const port = String((place.address() as AddressInfo).port);
   place.close();
   await once(place, "close");
-  const server = run("api", { ...everyPart, PORT: port, DATABASE_WEB_URL: urls.app_web, ...signIn(urls) });
+  const server = run("api", { ...everyPart, PORT: port, DB_WEB_URL: urls.app_web, ...signIn(urls) });
   await until(() => signs.includes("/key/site?create=1"), server.output);
   expect((await fetch(`http://127.0.0.1:${port}/api/health`)).status).toBe(200);
 
@@ -94,9 +94,9 @@ test("the server stops at once, also while it waits for a site that never answer
   await once(silent, "listening");
   const { child } = run("api", {
     APP_ENV: "local",
-    PUBLIC_URL: `http://127.0.0.1:${(silent.address() as AddressInfo).port}`,
+    APP_PUBLIC_URL: `http://127.0.0.1:${(silent.address() as AddressInfo).port}`,
     PORT: "0",
-    DATABASE_WEB_URL: urls.app_web,
+    DB_WEB_URL: urls.app_web,
     ...signIn(urls),
   });
   await until(() => asked);
@@ -110,7 +110,7 @@ test("the server stops at once, also while it waits for a site that never answer
 test("a part without its settings ends at once and says which are missing", async () => {
   const { child, output } = run("worker", { APP_ENV: "staging" });
   expect((await once(child, "exit"))[0]).toBe(1);
-  expect(output()).toContain("missing or wrong: DATABASE_ADMIN_URL");
+  expect(output()).toContain("missing or wrong: APP_PUBLIC_URL, DB_ADMIN_URL");
 });
 
 test("a page in the place of the API does not count as open", async () => {

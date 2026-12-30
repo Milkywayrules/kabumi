@@ -20,7 +20,7 @@ const biggest = 2 * 1024 ** 3; // far more than our database, and little enough 
  * The answer of a round says whether everything is as it should be.
  */
 export function startBackups(settings: Settings<"ops">, storage: Storage, work = join(tmpdir(), "backups")) {
-  const key = Buffer.from(settings.BACKUP_KEY, "hex");
+  const key = Buffer.from(settings.BACKUP_ENCRYPTION_KEY, "hex");
   const [sealed, dump] = [join(work, "sealed"), join(work, "dump")];
   const last = new Map<Kind, number>();
 
@@ -54,7 +54,7 @@ export function startBackups(settings: Settings<"ops">, storage: Storage, work =
     };
     if (await younger("hourly", goodFor.hourly)) return younger("weekly", goodFor.weekly);
 
-    const copied = await copyDatabase(settings.DATABASE_BACKUP_URL, sealed, key, keyOf("hourly", now));
+    const copied = await copyDatabase(settings.DB_BACKUP_URL, sealed, key, keyOf("hourly", now));
     await storage.put(keyOf("hourly", now), sealed);
     last.set("hourly", now.getTime());
     log("backup stored", { tables: copied.counts.length });

@@ -54,9 +54,9 @@ jobs:
         env:
           DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
           DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
-          PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
+          APP_PUBLIC_URL: ${{ secrets.APP_PUBLIC_URL }}
         run: |
-          if [ -z "$DEPLOY_URL" ] || [ -z "$DEPLOY_TOKEN" ] || [ -z "$PUBLIC_URL" ]; then
+          if [ -z "$DEPLOY_URL" ] || [ -z "$DEPLOY_TOKEN" ] || [ -z "$APP_PUBLIC_URL" ]; then
             echo "::notice::Staging is not connected yet, so the images are only published."
             exit 0
           fi
@@ -69,7 +69,7 @@ jobs:
           fi
           end=$((SECONDS + 480))
           while [ "$SECONDS" -lt "$end" ]; do
-            code="$(printf 'url = "%s/api/health"\n' "$PUBLIC_URL" | ask health.json)"
+            code="$(printf 'url = "%s/api/health"\n' "$APP_PUBLIC_URL" | ask health.json)"
             if [ "$code" = 200 ] && jq -e --arg version "$GITHUB_SHA" '.status == "ok" and .version == $version' health.json >/dev/null 2>&1; then
               echo "Staging runs this version."
               exit 0

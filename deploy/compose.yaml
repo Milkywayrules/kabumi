@@ -17,7 +17,7 @@ x-part: &part
 
 x-every-part: &every-part
   APP_ENV: ${APP_ENV:?}
-  PUBLIC_URL: ${PUBLIC_URL:?}
+  APP_PUBLIC_URL: ${APP_PUBLIC_URL:?}
   HEALTHCHECKS_PING_KEY: ${HEALTHCHECKS_PING_KEY:?}
 
 services:
@@ -34,10 +34,10 @@ services:
       - traefik.enable=true
       - traefik.docker.network=${PROXY_NETWORK:?}
       - traefik.http.services.${STACK_NAME:?}.loadbalancer.server.port=8080
-      - traefik.http.routers.${STACK_NAME:?}.rule=Host(`${PUBLIC_HOST:?}`)
+      - traefik.http.routers.${STACK_NAME:?}.rule=Host(`${APP_PUBLIC_HOST:?}`)
       - traefik.http.routers.${STACK_NAME:?}.entrypoints=https
       - traefik.http.routers.${STACK_NAME:?}.tls.certresolver=letsencrypt
-      - traefik.http.routers.${STACK_NAME:?}-http.rule=Host(`${PUBLIC_HOST:?}`)
+      - traefik.http.routers.${STACK_NAME:?}-http.rule=Host(`${APP_PUBLIC_HOST:?}`)
       - traefik.http.routers.${STACK_NAME:?}-http.entrypoints=http
       - traefik.http.routers.${STACK_NAME:?}-http.middlewares=${STACK_NAME:?}-https
       - traefik.http.middlewares.${STACK_NAME:?}-https.redirectscheme.scheme=https
@@ -52,22 +52,22 @@ services:
     image: ${IMAGES:-ghcr.io/milkywayrules/kabumi}/server:${IMAGE_TAG:-staging}
     environment:
       <<: *every-part
-      DATABASE_WEB_URL: postgres://app_web:${SERVICE_PASSWORD_WEB:?}@${DATABASE_HOST:?}/${DATABASE_NAME:-postgres}
-      DATABASE_AI_URL: postgres://app_ai:${SERVICE_PASSWORD_AI:?}@${DATABASE_HOST:?}/${DATABASE_NAME:-postgres}
-      DATABASE_AUTH_URL: postgres://app_auth:${SERVICE_PASSWORD_AUTH:?}@${DATABASE_HOST:?}/${DATABASE_NAME:-postgres}
+      DB_WEB_URL: postgres://app_web:${SERVICE_PASSWORD_WEB:?}@${DB_HOST:?}/${DB_NAME:-postgres}
+      DB_AI_URL: postgres://app_ai:${SERVICE_PASSWORD_AI:?}@${DB_HOST:?}/${DB_NAME:-postgres}
+      DB_AUTH_URL: postgres://app_auth:${SERVICE_PASSWORD_AUTH:?}@${DB_HOST:?}/${DB_NAME:-postgres}
       AUTH_SECRET: ${SERVICE_HEX_64_AUTH:?}
-      SIGN_UP_EMAILS: ${SIGN_UP_EMAILS:?}
+      AUTH_SIGN_UP_EMAILS: ${AUTH_SIGN_UP_EMAILS:?}
       MAIL_FROM: ${MAIL_FROM:?}
       MAIL_PER_DAY: ${MAIL_PER_DAY:-100}
       # Empty only in a test. The server refuses to start without it anywhere else.
-      RESEND_API_KEY: ${RESEND_API_KEY-}
+      MAIL_RESEND_API_KEY: ${MAIL_RESEND_API_KEY-}
       # Without it nobody is offered Telegram.
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN-}
       # The proofs. They have a bucket and a key of their own.
-      S3_ENDPOINT: ${S3_ENDPOINT:?}
-      S3_BUCKET: ${S3_BUCKET:?}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+      S3_FILES_ENDPOINT: ${S3_FILES_ENDPOINT:?}
+      S3_FILES_BUCKET: ${S3_FILES_BUCKET:?}
+      S3_FILES_ACCESS_KEY_ID: ${S3_FILES_ACCESS_KEY_ID:?}
+      S3_FILES_SECRET_ACCESS_KEY: ${S3_FILES_SECRET_ACCESS_KEY:?}
     # An email that is on its way may take 10 seconds, which is all that Docker waits by itself.
     stop_grace_period: 25s
     mem_limit: ${SERVER_MEMORY:?}
@@ -86,22 +86,22 @@ services:
     command: ["node", "src/worker.ts"]
     environment:
       <<: *every-part
-      DATABASE_ADMIN_URL: ${DATABASE_ADMIN_URL:?}
-      DATABASE_WORKER_URL: postgres://app_worker:${SERVICE_PASSWORD_WORKER:?}@${DATABASE_HOST:?}/${DATABASE_NAME:-postgres}
-      DATABASE_WEB_URL: postgres://app_web:${SERVICE_PASSWORD_WEB:?}@${DATABASE_HOST:?}/${DATABASE_NAME:-postgres}
-      DATABASE_AI_URL: postgres://app_ai:${SERVICE_PASSWORD_AI:?}@${DATABASE_HOST:?}/${DATABASE_NAME:-postgres}
-      DATABASE_AUTH_URL: postgres://app_auth:${SERVICE_PASSWORD_AUTH:?}@${DATABASE_HOST:?}/${DATABASE_NAME:-postgres}
-      DATABASE_BACKUP_URL: postgres://app_backup:${SERVICE_PASSWORD_BACKUP:?}@${DATABASE_HOST:?}/${DATABASE_NAME:-postgres}
+      DB_ADMIN_URL: ${DB_ADMIN_URL:?}
+      DB_WORKER_URL: postgres://app_worker:${SERVICE_PASSWORD_WORKER:?}@${DB_HOST:?}/${DB_NAME:-postgres}
+      DB_WEB_URL: postgres://app_web:${SERVICE_PASSWORD_WEB:?}@${DB_HOST:?}/${DB_NAME:-postgres}
+      DB_AI_URL: postgres://app_ai:${SERVICE_PASSWORD_AI:?}@${DB_HOST:?}/${DB_NAME:-postgres}
+      DB_AUTH_URL: postgres://app_auth:${SERVICE_PASSWORD_AUTH:?}@${DB_HOST:?}/${DB_NAME:-postgres}
+      DB_BACKUP_URL: postgres://app_backup:${SERVICE_PASSWORD_BACKUP:?}@${DB_HOST:?}/${DB_NAME:-postgres}
       MAIL_FROM: ${MAIL_FROM:?}
       MAIL_PER_DAY: ${MAIL_PER_DAY:-100}
-      RESEND_API_KEY: ${RESEND_API_KEY-}
+      MAIL_RESEND_API_KEY: ${MAIL_RESEND_API_KEY-}
       # Without it nobody is offered Telegram.
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN-}
       # The proofs. They have a bucket and a key of their own.
-      S3_ENDPOINT: ${S3_ENDPOINT:?}
-      S3_BUCKET: ${S3_BUCKET:?}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+      S3_FILES_ENDPOINT: ${S3_FILES_ENDPOINT:?}
+      S3_FILES_BUCKET: ${S3_FILES_BUCKET:?}
+      S3_FILES_ACCESS_KEY_ID: ${S3_FILES_ACCESS_KEY_ID:?}
+      S3_FILES_SECRET_ACCESS_KEY: ${S3_FILES_SECRET_ACCESS_KEY:?}
     stop_grace_period: 25s
     mem_limit: ${WORKER_MEMORY:?}
     cpus: ${WORKER_CPUS:?}
@@ -114,12 +114,12 @@ services:
     read_only: false
     environment:
       <<: *every-part
-      DATABASE_BACKUP_URL: postgres://app_backup:${SERVICE_PASSWORD_BACKUP:?}@${DATABASE_HOST:?}/${DATABASE_NAME:-postgres}
-      BACKUP_KEY: ${SERVICE_HEX_64_BACKUP:?}
-      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?}
-      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:?}
-      BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:?}
-      BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:?}
+      DB_BACKUP_URL: postgres://app_backup:${SERVICE_PASSWORD_BACKUP:?}@${DB_HOST:?}/${DB_NAME:-postgres}
+      BACKUP_ENCRYPTION_KEY: ${SERVICE_HEX_64_BACKUP:?}
+      S3_BACKUPS_ENDPOINT: ${S3_BACKUPS_ENDPOINT:?}
+      S3_BACKUPS_BUCKET: ${S3_BACKUPS_BUCKET:?}
+      S3_BACKUPS_ACCESS_KEY_ID: ${S3_BACKUPS_ACCESS_KEY_ID:?}
+      S3_BACKUPS_SECRET_ACCESS_KEY: ${S3_BACKUPS_SECRET_ACCESS_KEY:?}
     mem_limit: ${OPS_MEMORY:?}
     cpus: ${OPS_CPUS:?}
     networks: [default, database]
@@ -132,4 +132,4 @@ networks:
   # The database already runs there. Coolify calls it `coolify`.
   database:
     external: true
-    name: ${DATABASE_NETWORK:-coolify}
+    name: ${DB_NETWORK:-coolify}

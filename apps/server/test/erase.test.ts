@@ -29,13 +29,13 @@ afterAll(async () => {
 });
 const settings = readSettings("ops", {
   APP_ENV: "local",
-  PUBLIC_URL: "http://localhost",
-  DATABASE_BACKUP_URL: urls.app_backup,
-  BACKUP_KEY: randomBytes(32).toString("hex"),
-  BACKUP_S3_ENDPOINT: "http://localhost",
-  BACKUP_S3_BUCKET: "test",
-  BACKUP_S3_ACCESS_KEY_ID: "id",
-  BACKUP_S3_SECRET_ACCESS_KEY: "secret",
+  APP_PUBLIC_URL: "http://localhost",
+  DB_BACKUP_URL: urls.app_backup,
+  BACKUP_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+  S3_BACKUPS_ENDPOINT: "http://localhost",
+  S3_BACKUPS_BUCKET: "test",
+  S3_BACKUPS_ACCESS_KEY_ID: "id",
+  S3_BACKUPS_SECRET_ACCESS_KEY: "secret",
 });
 
 /** A storage in memory. */

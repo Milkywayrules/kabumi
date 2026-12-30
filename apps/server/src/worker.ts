@@ -23,12 +23,12 @@ const hour = 60 * 60 * 1000;
 
 await start("worker", async () => {
   const settings = readSettings("worker", process.env);
-  const added = await migrate(settings.DATABASE_ADMIN_URL, {
-    app_web: settings.DATABASE_WEB_URL,
-    app_ai: settings.DATABASE_AI_URL,
-    app_auth: settings.DATABASE_AUTH_URL,
-    app_worker: settings.DATABASE_WORKER_URL,
-    app_backup: settings.DATABASE_BACKUP_URL,
+  const added = await migrate(settings.DB_ADMIN_URL, {
+    app_web: settings.DB_WEB_URL,
+    app_ai: settings.DB_AI_URL,
+    app_auth: settings.DB_AUTH_URL,
+    app_worker: settings.DB_WORKER_URL,
+    app_backup: settings.DB_BACKUP_URL,
   });
   log("worker started", {
     version: settings.APP_VERSION,
@@ -36,19 +36,19 @@ await start("worker", async () => {
     migrations: added.length,
   });
 
-  const pool = openPool(settings.DATABASE_WORKER_URL, "worker");
+  const pool = openPool(settings.DB_WORKER_URL, "worker");
   const sending = {
     sendMail: openMail(settings),
     bot: openBot(settings),
-    sendPush: await openPush(pool, settings.PUBLIC_URL),
+    sendPush: await openPush(pool, settings.APP_PUBLIC_URL),
     mailPerDay: settings.MAIL_PER_DAY,
-    publicUrl: settings.PUBLIC_URL,
+    publicUrl: settings.APP_PUBLIC_URL,
     tokenFor: await openSigner(pool),
     now: () => new Date(),
   };
   const files = openFiles(settings);
   const downloads = openDownloads(pool, files);
-  const signEvery = settings.SIGN_EVERY_SECONDS * 1000;
+  const signEvery = settings.HEALTHCHECKS_EVERY_SECONDS * 1000;
   let lastSign = -Infinity;
   let datesWork = true;
   const stops = [

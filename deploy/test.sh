@@ -8,9 +8,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export IMAGE_TAG="${1:-dev}" IMAGES=local PULL_POLICY=never
 random() { od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'; }
 STACK_NAME="deploy-test-$(random 4)"
-export STACK_NAME APP_ENV=local PUBLIC_HOST=kabumi-web PUBLIC_URL=http://kabumi-web:8080 HEALTHCHECKS_PING_KEY=key
-export DATABASE_NETWORK="$STACK_NAME-database" PROXY_NETWORK="$STACK_NAME-outside" DATABASE_HOST=database
-DATABASE_PASSWORD="$(random 16)"
+export STACK_NAME APP_ENV=local APP_PUBLIC_HOST=kabumi-web APP_PUBLIC_URL=http://kabumi-web:8080 HEALTHCHECKS_PING_KEY=key
+export DB_NETWORK="$STACK_NAME-database" PROXY_NETWORK="$STACK_NAME-outside" DB_HOST=database
+DB_PASSWORD="$(random 16)"
 SERVICE_PASSWORD_WEB="$(random 16)"
 SERVICE_PASSWORD_WORKER="$(random 16)"
 SERVICE_PASSWORD_AI="$(random 16)"
@@ -18,13 +18,13 @@ SERVICE_PASSWORD_AUTH="$(random 16)"
 SERVICE_PASSWORD_BACKUP="$(random 16)"
 SERVICE_HEX_64_BACKUP="$(random 32)"
 SERVICE_HEX_64_AUTH="$(random 32)"
-BACKUP_S3_SECRET_ACCESS_KEY="$(random 16)"
-export DATABASE_PASSWORD SERVICE_PASSWORD_WEB SERVICE_PASSWORD_WORKER SERVICE_PASSWORD_AI \
-  SERVICE_PASSWORD_AUTH SERVICE_PASSWORD_BACKUP SERVICE_HEX_64_BACKUP SERVICE_HEX_64_AUTH BACKUP_S3_SECRET_ACCESS_KEY
-export SIGN_UP_EMAILS="sari@example.com" MAIL_FROM="Test <test@example.com>"
-export DATABASE_ADMIN_URL="postgres://postgres:$DATABASE_PASSWORD@database/postgres"
-export BACKUP_S3_ENDPOINT=http://storage:7070 BACKUP_S3_BUCKET=test-backups BACKUP_S3_ACCESS_KEY_ID=test
-export S3_ENDPOINT="$BACKUP_S3_ENDPOINT" S3_BUCKET=test-files S3_ACCESS_KEY_ID=test S3_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY"
+S3_BACKUPS_SECRET_ACCESS_KEY="$(random 16)"
+export DB_PASSWORD SERVICE_PASSWORD_WEB SERVICE_PASSWORD_WORKER SERVICE_PASSWORD_AI \
+  SERVICE_PASSWORD_AUTH SERVICE_PASSWORD_BACKUP SERVICE_HEX_64_BACKUP SERVICE_HEX_64_AUTH S3_BACKUPS_SECRET_ACCESS_KEY
+export AUTH_SIGN_UP_EMAILS="sari@example.com" MAIL_FROM="Test <test@example.com>"
+export DB_ADMIN_URL="postgres://postgres:$DB_PASSWORD@database/postgres"
+export S3_BACKUPS_ENDPOINT=http://storage:7070 S3_BACKUPS_BUCKET=test-backups S3_BACKUPS_ACCESS_KEY_ID=test
+export S3_FILES_ENDPOINT="$S3_BACKUPS_ENDPOINT" S3_FILES_BUCKET=test-files S3_FILES_ACCESS_KEY_ID=test S3_FILES_SECRET_ACCESS_KEY="$S3_BACKUPS_SECRET_ACCESS_KEY"
 export WEB_MEMORY=128m SERVER_MEMORY=512m WORKER_MEMORY=512m OPS_MEMORY=512m
 export WEB_CPUS=1 SERVER_CPUS=1 WORKER_CPUS=1 OPS_CPUS=1
 
@@ -33,7 +33,7 @@ compose() { docker compose --progress quiet --file deploy/compose.yaml --file de
 no_secrets() {
   local name logs
   logs="$(compose logs --no-color && docker logs "$STACK_NAME-broken" 2>&1)"
-  for name in DATABASE_PASSWORD "${!SERVICE_PASSWORD_@}" "${!SERVICE_HEX_64_@}" BACKUP_S3_SECRET_ACCESS_KEY; do
+  for name in DB_PASSWORD "${!SERVICE_PASSWORD_@}" "${!SERVICE_HEX_64_@}" S3_BACKUPS_SECRET_ACCESS_KEY; do
     [[ "$logs" != *"${!name}"* ]] || fail "$name stands in a log"
   done
   [[ "$logs" != *typed-by-a-person* ]] || fail "a log holds what a person sent"
@@ -48,7 +48,7 @@ fail() {
 clean() {
   docker rm --force "$STACK_NAME-broken" >/dev/null 2>&1 || true
   compose down --volumes --timeout 2 >/dev/null 2>&1 || true
-  docker network rm "$DATABASE_NETWORK" "$PROXY_NETWORK" >/dev/null 2>&1 || true
+  docker network rm "$DB_NETWORK" "$PROXY_NETWORK" >/dev/null 2>&1 || true
 }
 trap clean EXIT
 
@@ -81,7 +81,7 @@ for part in server ops; do
   [[ "$(docker run --rm "local/$part:$IMAGE_TAG" node --version)" == "v$(<.node-version)" ]] || fail "$part has another Node"
 done
 
-docker network create "$DATABASE_NETWORK" >/dev/null
+docker network create "$DB_NETWORK" >/dev/null
 docker network create "$PROXY_NETWORK" >/dev/null
 compose up --detach
 site="http://$(compose port kabumi-web 8080)"
@@ -96,7 +96,7 @@ has() { compose exec -T "$1" env | grep -q "$2"; }
 for part in kabumi-web kabumi-server; do
   ! has "$part" "ADMIN\|BACKUP\|WORKER\|SERVICE_" || fail "$part has the settings of another part"
 done
-has kabumi-server DATABASE_WEB_URL || fail "looking at the settings does not work"
+has kabumi-server DB_WEB_URL || fail "looking at the settings does not work"
 has kabumi-server "UV_THREADPOOL_SIZE=64" || fail "slow name servers can hold up the server"
 
 # The page
@@ -114,7 +114,7 @@ done
 ok "the page has its headers and addresses"
 
 # Signing in. Without a key for email, a local server prints the email.
-post() { curl -s -o /dev/null -w '%{http_code}' -b "$cookies" -c "$cookies" -H "Origin: $PUBLIC_URL" --json "$2" "$site$1"; }
+post() { curl -s -o /dev/null -w '%{http_code}' -b "$cookies" -c "$cookies" -H "Origin: $APP_PUBLIC_URL" --json "$2" "$site$1"; }
 cookies="$(mktemp)"
 [[ "$(post /api/v1/sign-in/code '{"email":"sari@example.com","locale":"id"}')" == 204 ]] || fail "asking for a code does not work"
 code_came() { code="$(compose logs --no-color kabumi-server | sed -n 's/.*Kode masukmu: \([0-9]\{6\}\).*/\1/p' | tail -1)" && [[ -n "$code" ]]; }
@@ -124,7 +124,7 @@ until_ok "a code comes by email" 10 code_came
 ok "a person signs in"
 
 # A reminder. Its hour is 5 in the morning, in a time zone where that has passed.
-send() { curl -s -b "$cookies" -H "Origin: $PUBLIC_URL" --json "$2" "$site$1"; }
+send() { curl -s -b "$cookies" -H "Origin: $APP_PUBLIC_URL" --json "$2" "$site$1"; }
 uuid() { cat /proc/sys/kernel/random/uuid; }
 home="$(send /api/v1/homes '{"name":"Rumah","timeZone":"Asia/Jakarta"}' | sed 's/^{"id":"\([^"]*\)".*/\1/')"
 bill="{\"clientId\":\"$(uuid)\",\"title\":\"Tagihan\",\"rule\":{\"mode\":\"once\",\"anchorDate\":\"$(date -u -d '-3 days' +%F)\"}}"
@@ -147,7 +147,7 @@ node --input-type=module --eval 'process.stdout.write((await import("./apps/serv
 thing="$(sql "select id from app.thing")"
 about="{\"of\":{\"type\":\"thing\",\"id\":\"$thing\"},\"name\":\"Struk.jpg\",\"mediaType\":\"image/jpeg\",\"bytes\":$(wc -c <"$photo")}"
 proof="$(send "$files" "$about" | sed 's/^{"id":"\([^"]*\)".*/\1/')"
-[[ "$(curl -s -o /dev/null -w '%{http_code}' -b "$cookies" -H "Origin: $PUBLIC_URL" --data-binary "@$photo" "$site$files/$proof/content")" == 200 ]] ||
+[[ "$(curl -s -o /dev/null -w '%{http_code}' -b "$cookies" -H "Origin: $APP_PUBLIC_URL" --data-binary "@$photo" "$site$files/$proof/content")" == 200 ]] ||
   fail "a photo does not arrive"
 [[ "$(curl -s -b "$cookies" "$site$files/$proof/content" | head -c 2 | od -An -tx1)" == " ff d8" ]] || fail "a photo does not open"
 gives "$files/$proof/content" 401 || fail "a stranger opens a photo"

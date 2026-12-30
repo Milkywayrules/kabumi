@@ -22,21 +22,21 @@ flowchart LR
 - **The domain that sends our email needs SPF, DKIM and DMARC.** Without them, mail programs cannot tell a false code from ours.
 - **No ports on the server** except those of the proxy. The database is never open to the internet.
 - The health check of the server asks the database. Start with the worker, which updates the tables. The server waits for it.
-- `TRUSTED_IP_HEADER` is `x-real-ip`, set by `web`. Other apps on the network of the database can reach `server` without `web`, so the limits for sign-in must not trust this header alone. Change it before putting any other service in front.
+- `AUTH_TRUSTED_IP_HEADER` is `x-real-ip`, set by `web`. Other apps on the network of the database can reach `server` without `web`, so the limits for sign-in must not trust this header alone. Change it before putting any other service in front.
 - Memory and processor limits are set for every part, so that a mistake in one part cannot stop the others. The numbers are kept privately.
 
 ## Settings
 
 | Setting | Part |
 | --- | --- |
-| `APP_ENV`, `PUBLIC_URL` | server, worker, ops |
+| `APP_ENV`, `APP_PUBLIC_URL` | server, worker, ops |
 | `SERVER_ADDRESS` | web. The compose file sets it |
-| `DATABASE_WEB_URL`, `DATABASE_AI_URL`, `DATABASE_AUTH_URL` | server |
-| `DATABASE_ADMIN_URL`, `DATABASE_WORKER_URL`, and the four other database settings | worker. It makes the logins and gives each the password from its address |
-| `DATABASE_BACKUP_URL`, `BACKUP_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | ops |
-| `AUTH_SECRET`, `TRUSTED_IP_HEADER`, `SIGN_UP_EMAILS` | server |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | server, worker |
-| `MAIL_FROM`, `MAIL_PER_DAY`, `RESEND_API_KEY` | server, worker |
+| `DB_WEB_URL`, `DB_AI_URL`, `DB_AUTH_URL` | server |
+| `DB_ADMIN_URL`, `DB_WORKER_URL`, and the four other database settings | worker. It makes the logins and gives each the password from its address |
+| `DB_BACKUP_URL`, `BACKUP_ENCRYPTION_KEY`, `S3_BACKUPS_ENDPOINT`, `S3_BACKUPS_BUCKET`, `S3_BACKUPS_ACCESS_KEY_ID`, `S3_BACKUPS_SECRET_ACCESS_KEY` | ops |
+| `AUTH_SECRET`, `AUTH_TRUSTED_IP_HEADER`, `AUTH_SIGN_UP_EMAILS` | server |
+| `S3_FILES_ENDPOINT`, `S3_FILES_BUCKET`, `S3_FILES_ACCESS_KEY_ID`, `S3_FILES_SECRET_ACCESS_KEY` | server, worker |
+| `MAIL_FROM`, `MAIL_PER_DAY`, `MAIL_RESEND_API_KEY` | server, worker |
 | `TELEGRAM_BOT_TOKEN`, one bot for each environment | server, worker |
 | `HEALTHCHECKS_PING_KEY`, one project for each environment | server, worker, ops |
 

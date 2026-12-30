@@ -40,7 +40,7 @@ export async function copyJournal(
   now = new Date(),
   work = join(tmpdir(), "journal"),
 ): Promise<void> {
-  const db = new Client({ connectionString: settings.DATABASE_BACKUP_URL, application_name: "journal" });
+  const db = new Client({ connectionString: settings.DB_BACKUP_URL, application_name: "journal" });
   db.on("error", () => {});
   await db.connect();
   try {
@@ -53,7 +53,12 @@ export async function copyJournal(
     const name = `${journalSince(now)}-${rows[0]!.id}`;
     const sealed = join(work, "sealed");
     const said = JSON.stringify(rows);
-    await seal(Readable.from([Buffer.from(said)]), sealed, Buffer.from(settings.BACKUP_KEY, "hex"), name);
+    await seal(
+      Readable.from([Buffer.from(said)]),
+      sealed,
+      Buffer.from(settings.BACKUP_ENCRYPTION_KEY, "hex"),
+      name,
+    );
     await storage.put(name, sealed);
     await db.query("update app.journal set copied_at = now() where id = any($1)", [rows.map(({ id }) => id)]);
     log("journal stored", { name, rows: rows.length });
@@ -76,7 +81,7 @@ export async function writeRepeat(
   backupOf: Date,
   file: string,
 ): Promise<{ erased: number; left: number; withdrawn: number; unread: number }> {
-  const key = Buffer.from(settings.BACKUP_KEY, "hex");
+  const key = Buffer.from(settings.BACKUP_ENCRYPTION_KEY, "hex");
   const [sealed, open] = [`${file}.sealed`, `${file}.open`];
   // An hour more, in case a clock was wrong. Repeating what the copy knows changes nothing.
   const names = await storage.namesAfter(journalSince(new Date(backupOf.getTime() - 60 * 60_000)));

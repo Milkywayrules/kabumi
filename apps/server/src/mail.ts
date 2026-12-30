@@ -23,10 +23,10 @@ export class MailError extends Error {
 
 /** Sends through Resend. A computer of the crew without a key shows the email instead. */
 export function openMail(
-  settings: Pick<Settings<"server" | "worker">, "APP_ENV" | "MAIL_FROM" | "RESEND_API_KEY">,
+  settings: Pick<Settings<"server" | "worker">, "APP_ENV" | "MAIL_FROM" | "MAIL_RESEND_API_KEY">,
 ): SendMail {
-  const { APP_ENV, MAIL_FROM, RESEND_API_KEY } = settings;
-  if (!RESEND_API_KEY) {
+  const { APP_ENV, MAIL_FROM, MAIL_RESEND_API_KEY } = settings;
+  if (!MAIL_RESEND_API_KEY) {
     if (APP_ENV !== "local") throw new Error("Only a local computer works without email");
     return async ({ to, subject, text }) => {
       // Not through log(), because no deployment may ever print this.
@@ -37,7 +37,7 @@ export function openMail(
     const answer = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
+        Authorization: `Bearer ${MAIL_RESEND_API_KEY}`,
         "Content-Type": "application/json",
         "Idempotency-Key": key,
       },
